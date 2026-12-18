@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Библиотека скиллов — AI-OperatingFolder</title>
+<style>
+:root{--bg:#010409;--surf:#0d1117;--raise:#161b22;--line:#21262d;--line2:#30363d;--tx:#e6edf3;--mut:#7d8590;--link:#4493f8;--ok:#3fb950;
+  --skill:#4493f8;--plugin:#ab7df8;--tool:#e3b341;--agent:#3fb950}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 -apple-system,"Segoe UI",system-ui,Helvetica,Arial,sans-serif}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+button{font:inherit;color:inherit;cursor:pointer}
+code,.mono{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+
+.top{background:var(--surf);border-bottom:1px solid var(--line);padding:16px 24px}
+.top-in{max-width:1280px;margin:0 auto;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.top h1{margin:0;font-size:18px;font-weight:600;display:flex;align-items:center;gap:10px}
+.top h1 svg{width:22px;height:22px;fill:var(--mut)}
+.top h1 small{font-weight:400;color:var(--mut);font-size:14px}
+.lang{display:flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden}
+.lang button{background:var(--bg);border:0;padding:0 10px;height:32px;color:var(--mut);font-weight:600;font-size:12px}
+.lang button.on{background:var(--raise);color:var(--tx);box-shadow:inset 0 -2px 0 #f78166}
+.search{margin-left:auto;position:relative;width:min(380px,100%)}
+.search input{width:100%;background:var(--bg);border:1px solid var(--line2);border-radius:6px;color:var(--tx);padding:6px 12px 6px 32px;font:inherit;height:32px}
+.search input::placeholder{color:var(--mut)}
+.search input:focus{outline:2px solid var(--link);outline-offset:-1px;border-color:transparent}
+.search svg{position:absolute;left:10px;top:9px;width:14px;height:14px;fill:var(--mut)}
+
+.layout{max-width:1280px;margin:0 auto;padding:24px;display:grid;grid-template-columns:240px 1fr;gap:32px;align-items:start}
+.side{position:sticky;top:16px}
+.side button{display:flex;align-items:center;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:6px 10px;color:var(--tx);gap:8px}
+.side button:hover{background:var(--raise)}
+.side button.on{background:var(--raise);font-weight:600;box-shadow:inset 2px 0 0 #f78166}
+.side .n{margin-left:auto;font-size:12px;color:var(--mut);background:var(--raise);border-radius:10px;padding:0 7px;min-width:24px;text-align:center}
+.side button.on .n{background:var(--line2);color:var(--tx)}
+.ci{width:16px;height:16px;flex:none;color:var(--ic,var(--mut))}
+.side button:not(.on) .ci{opacity:.85}
+.card .row1 .ci{width:18px;height:18px}
+.crumb{display:flex;align-items:center;gap:6px}.crumb .ci{width:14px;height:14px}
+.kws{display:flex;flex-wrap:wrap;gap:6px}
+.kws button{background:var(--raise);border:1px solid var(--line2);color:var(--link);border-radius:12px;padding:1px 9px;font-size:12px}
+.kws button:hover{border-color:var(--link)}
+.side h2{font-size:12px;font-weight:600;color:var(--mut);margin:0 10px 8px}
+
+.head{display:flex;align-items:center;margin-bottom:12px;color:var(--mut)}
+.head b{color:var(--tx);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
+.card{position:relative;background:var(--surf);border:1px solid var(--line2);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:8px;cursor:pointer;min-height:168px}
+.card:hover{border-color:#484f58;background:#0f141b}
+.card .row1{display:flex;align-items:center;gap:8px;min-width:0}
+.card .row1 svg{width:16px;height:16px;fill:var(--mut);flex:none}
+.card h3{margin:0;font-size:14px;font-weight:600;color:var(--link);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card:hover h3{text-decoration:underline}
+.tag{margin-left:auto;flex:none;font-size:12px;font-weight:500;color:var(--mut);border:1px solid var(--line2);border-radius:2em;padding:0 8px;line-height:18px}
+.card p{margin:0;color:var(--mut);font-size:12px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+.chips code{font-size:11px;background:#388bfd1a;color:var(--link);border-radius:2em;padding:0 8px;line-height:20px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chips code.more{background:var(--raise);color:var(--mut)}
+.meta{margin-top:auto;padding-top:8px;display:flex;align-items:center;gap:16px;font-size:12px;color:var(--mut)}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--mut)}
+.skill .dot,.dot.skill{background:var(--skill)}.plugin .dot,.dot.plugin{background:var(--plugin)}
+.tool .dot,.dot.tool{background:var(--tool)}.agent .dot,.dot.agent{background:var(--agent)}
+.ghi{margin-left:auto;display:flex;color:var(--mut);padding:2px;border-radius:4px}
+.ghi:hover{color:var(--tx)}
+.ghi svg{width:16px;height:16px;fill:currentColor}
+.warn{font-size:12px;color:var(--tool)}
+.empty{grid-column:1/-1;text-align:center;color:var(--mut);padding:64px 0;border:1px dashed var(--line2);border-radius:6px}
+
+.overlay{position:fixed;inset:0;background:#010409b3;display:none;align-items:flex-start;justify-content:center;padding:6vh 16px;overflow:auto;z-index:10}
+.overlay.on{display:flex}
+.sheet{position:relative;width:min(820px,100%);background:var(--surf);border:1px solid var(--line2);border-radius:12px;box-shadow:0 24px 48px #010409cc;padding:24px 28px 28px}
+.close{position:absolute;right:14px;top:14px;width:28px;height:28px;border-radius:6px;background:none;border:0;color:var(--mut);font-size:20px;line-height:1}
+.close:hover{background:var(--raise);color:var(--tx)}
+.sheet h2{margin:0 36px 4px 0;font-size:24px;font-weight:600;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.crumb{color:var(--mut);font-size:12px;margin-bottom:8px}
+.lead{color:var(--tx);margin:8px 0 0}
+.sec{margin-top:24px;padding-top:16px;border-top:1px solid var(--line)}
+.sec h4{margin:0 0 12px;font-size:14px;font-weight:600}
+.sec h4 span{color:var(--mut);font-weight:400;margin-left:6px}
+.cmdlist{border:1px solid var(--line2);border-radius:6px;overflow:hidden}
+.cmdrow{display:grid;grid-template-columns:minmax(150px,42%) 1fr;gap:16px;align-items:baseline;padding:8px 12px;border-top:1px solid var(--line);font-size:13px}
+.cmdrow:first-child{border-top:0}
+.cmdrow:nth-child(odd){background:#0d1117}.cmdrow:nth-child(even){background:#010409}
+.cmdrow .cmd{background:none;border:0;padding:0;text-align:left;font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:12px;color:var(--link);word-break:break-word}
+.cmdrow .cmd:hover{text-decoration:underline}
+.cmdrow .cmd.ok{color:var(--ok)}
+.cmdrow .cmd.ok::after{content:attr(data-ok);color:var(--ok);font-family:inherit}
+.cmdrow span{color:var(--mut)}
+.pairs{display:flex;flex-wrap:wrap;gap:8px}
+.pairs button{background:var(--raise);border:1px solid var(--line2);border-radius:6px;padding:2px 10px;color:var(--link);font-size:12px}
+.pairs button:hover{border-color:#484f58}
+.pairs em{font-size:12px;color:var(--mut);padding:2px 10px;border:1px dashed var(--line2);border-radius:6px;font-style:normal}
+.gh{display:inline-flex;align-items:center;gap:8px}
+.gh svg{width:16px;height:16px;fill:var(--mut)}
+
+@media(max-width:820px){
+  .layout{grid-template-columns:1fr;gap:16px;padding:16px}
+  .side{position:static;display:flex;gap:4px;overflow-x:auto;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  .side h2{display:none}.side button{width:auto;white-space:nowrap}
+  .side button.on{box-shadow:inset 0 -2px 0 #f78166}
+  .search{margin-left:0}
+  .cmdrow{grid-template-columns:1fr;gap:2px}
+  .grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+
+<body>
+<header class="top"><div class="top-in">
+  <h1><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M0 1.75A.75.75 0 0 1 .75 1h4.253c1.227 0 2.317.59 3 1.501A3.743 3.743 0 0 1 11.006 1h4.245a.75.75 0 0 1 .75.75v10.5a.75.75 0 0 1-.75.75h-4.507a2.25 2.25 0 0 0-1.591.659l-.622.621a.75.75 0 0 1-1.06 0l-.622-.621A2.25 2.25 0 0 0 5.258 13H.75a.75.75 0 0 1-.75-.75Zm7.251 10.324.004-5.073-.002-2.253A2.25 2.25 0 0 0 5.003 2.5H1.5v9h3.757a3.75 3.75 0 0 1 1.994.574ZM8.755 4.75l-.004 7.322a3.752 3.752 0 0 1 1.992-.572H14.5v-9h-3.495a2.25 2.25 0 0 0-2.25 2.25Z"/></svg><span class="ttl">Библиотека скиллов </span><small>E:\AI-OperatingFolder</small></h1>
+  <div class="lang" id="lang" role="group" aria-label="Language"><button data-l="ru">RU</button><button data-l="en">EN</button></div>
+  <label class="search"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.68 11.74a6 6 0 0 1-7.922-8.982 6 6 0 0 1 8.982 7.922l3.04 3.04a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215ZM11.5 7a4.499 4.499 0 1 0-8.997 0A4.499 4.499 0 0 0 11.5 7Z"/></svg><input id="q" autocomplete="off"></label>
+</div></header>
+
+<div class="layout">
+  <nav class="side" id="cats" ></nav>
+  <main>
+    <div class="head" id="count"></div>
+    <div class="grid" id="grid"></div>
+  </main>
+</div>
+
+<div class="overlay" id="ov" role="dialog" aria-modal="true" aria-labelledby="mh">
+  <div class="sheet" id="sheet">
+    <button class="close" id="x" >×</button>
+    <div id="mbody"></div>
+  </div>
+</div>
+
+<script>
+const CATS = {
+  all:     {name:"Все", en:"All", col:"#7d8590", ic:"<rect x=\"4\" y=\"4\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"13\" y=\"4\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"4\" y=\"13\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"13\" y=\"13\" width=\"7\" height=\"7\" rx=\"1\"/>"},
+  design: {name:"Дизайн и фронтенд", en:"Design & frontend", col:"#bc8cff", ic:"<circle cx=\"13.5\" cy=\"6.5\" r=\"1\"/><circle cx=\"17.5\" cy=\"10.5\" r=\"1\"/><circle cx=\"8.5\" cy=\"7.5\" r=\"1\"/><circle cx=\"6.5\" cy=\"12.5\" r=\"1\"/><path d=\"M12 2a10 10 0 0 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4a4 4 0 0 0 4-4C21 6 17 2 12 2z\"/>", kw:"дизайн ui ux фронтенд сайт лендинг интерфейс вёрстка css html верстка макет design frontend landing web"},
+  video: {name:"Видео и монтаж", en:"Video & editing", col:"#ff7b72", ic:"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4\"/>", kw:"видео монтаж ролик озвучка нарезка reels shorts тикток инстаграм video edit ffmpeg"},
+  motion: {name:"Моушн-графика", en:"Motion graphics", col:"#f778ba", ic:"<path d=\"M3 18C7 18 7 6 12 6s5 12 9 12\"/><circle cx=\"3\" cy=\"18\" r=\"1.5\"/><circle cx=\"21\" cy=\"18\" r=\"1.5\"/>", kw:"анимация моушн графика motion graphics анимированный ролик after effects remotion canvas"},
+  youtube: {name:"YouTube", en:"YouTube", col:"#f85149", ic:"<rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"4\"/><path d=\"M10 9.5v5l4.5-2.5z\"/>", kw:"ютуб youtube канал ролик заголовок обложка seo подписчики просмотры"},
+  three: {name:"3D / Three.js", en:"3D / Three.js", col:"#39c5cf", ic:"<path d=\"M12 2l9 5v10l-9 5-9-5V7z\"/><path d=\"M3 7l9 5 9-5M12 12v10\"/>", kw:"3d three.js threejs webgl сцена модель шейдер текстура камера свет"},
+  eng: {name:"Инженерия и процесс", en:"Engineering & workflow", col:"#7ee787", ic:"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M7 9l3 3-3 3M13 15h4\"/>", kw:"код разработка процесс тесты безопасность аудит git инженерия test security tdd"},
+  text: {name:"Тексты", en:"Writing", col:"#d2a8ff", ic:"<path d=\"M4 7V5h16v2M12 5v14M9 19h6\"/>", kw:"текст статья проза редактура стиль письмо копирайт writing prose"},
+  memory: {name:"Память и контекст", en:"Memory & context", col:"#e3b341", ic:"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6\"/>", kw:"память контекст сессия токены экономия memory context compress"},
+  browser: {name:"Браузер и MCP", en:"Browser & MCP", col:"#58a6ff", ic:"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18\"/>", kw:"браузер chrome mcp автоматизация скриншот парсинг сайт клик browser automation"},
+  vercel: {name:"Vercel / React", en:"Vercel / React", col:"#e6edf3", ic:"<path d=\"M12 4l9 16H3z\"/>", kw:"vercel react next.js nextjs деплой хостинг компоненты expo native"},
+  agents: {name:"Агенты и встроенное", en:"Agents & built-ins", col:"#79c0ff", ic:"<rect x=\"4\" y=\"8\" width=\"16\" height=\"12\" rx=\"3\"/><path d=\"M12 8V4M9 13v1M15 13v1\"/><circle cx=\"12\" cy=\"3\" r=\"1\"/>", kw:"агент субагент встроенный команды slash agent subagent builtin"},
+};
+const CICON=(k,cls)=>`<svg class="${cls||"ci"}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CATS[k].ic}</svg>`;
+
+
+const S = [
+// ───────── DESIGN
+{id:"impeccable",t:"skill",c:"design",d:"Дизайн-директор в одном скилле: создаёт, редизайнит, критикует и полирует фронтенд (сайты, лендинги, дашборды, компоненты, iOS/Android-экраны, дизайн-системы).",
+ cmd:[["/impeccable init","собрать PRODUCT.md: продукт, аудитория, тон (алиас teach)"],["/impeccable shape","спланировать UX/UI до кода"],["/impeccable critique","UX-ревью с эвристической оценкой"],["/impeccable audit","доступность, производительность, адаптивность"],["/impeccable polish","финальная полировка перед релизом"],["/impeccable extract","вынести токены и компоненты"],["/impeccable bolder · quieter","сделать смелее / приглушить"],["/impeccable distill","убрать лишнее"],["/impeccable harden","ошибки, i18n, крайние случаи"],["/impeccable onboard","первый запуск и пустые состояния"],["/impeccable animate","осмысленная анимация"],["/impeccable colorize · typeset · layout","цвет / типографика / сетка и ритм"],["/impeccable delight · overdrive","характер / выйти за рамки"],["/impeccable clarify","UX-тексты и сообщения об ошибках"],["/impeccable adapt · optimize","под устройства / производительность UI"]],
+ best:"Когда нужен готовый интерфейс высокого уровня или глубокий разбор существующего. Начните с /impeccable init в проекте.",
+ pairs:["hallmark","unslop","frontend-design","web-design-guidelines","antialgorithm","agent-browser"]},
+{id:"hallmark",t:"skill",c:"design",d:"Дизайн новых сайтов и страниц так, чтобы они выглядели «сделанными человеком», а не сгенерированными.",
+ cmd:[["/hallmark","спроектировать и сверстать новую страницу"],["/hallmark redesign <path>","редизайн существующей страницы (только по явному запросу)"],["\"design a landing page\"","новая страница с нуля"],["\"Hallmark, сделай портфолио\"","вызов по имени"]],
+ best:"Новые лендинги, промо-страницы, портфолио. На существующий дизайн не трогает без явной команды.",
+ pairs:["antialgorithm","impeccable","frontend-design","humanizer","deploy-to-vercel"]},
+{id:"frontend-design",t:"skill",c:"design",d:"Сборка фронтенда с осознанным визуальным направлением: палитра, шрифты, структура, фактура. Требует реальные тексты вместо фейковых демо-данных.",
+ cmd:[["(авто)","срабатывает при запросе «сверстай / перестилизуй фронтенд»"],["\"сверстай страницу с характером\"","новый UI с визуальным направлением"],["\"перестилизуй этот компонент\"","рестайл существующего"],["\"без демо-данных\"","реальные строки вместо lorem ipsum"]],
+ best:"Быстрая сборка UI с характером, когда не нужен полный цикл impeccable.",
+ pairs:["impeccable","hallmark","unslop","vercel-react-best-practices"]},
+{id:"unslop",t:"plugin",c:"design",d:"Плагин (heydamir): превращает «вайбкодный» AI-интерфейс в дизайн со своим характером. Ищет направление из самого продукта, затем чинит отступы, цвет, иконки, контраст.",
+ cmd:[["/unslop","прогнать текущий UI через де-слоп"],["\"выглядит как AI-шаблон, исправь\"","то же словами"],["отступы · цвет · иконки · тексты","что чинит"],["шрифты · сетка · детали · моушн","что чинит"]],
+ best:"Когда интерфейс уже работает, но выглядит как типичный AI-шаблон (градиенты, одинаковые карточки, эмодзи-иконки).",
+ pairs:["impeccable","humanizer","web-design-guidelines","antialgorithm"]},
+{id:"interface-design",t:"skill",c:"design",d:"Крафтовый дизайн продуктовых интерфейсов: дашборды, админки, SaaS, настройки, таблицы данных. Токены, состояния, иерархия. (установлен в проекте .agents)",
+ cmd:[["(авто)","проектирование, ревью, доработка product UI"],["\"спроектируй дашборд / админку\"","новый продуктовый экран"],["\"проведи аудит этого экрана\"","ревью интерфейса"],["\"доработай страницу настроек\"","доводка"]],
+ best:"Рабочие инструменты и панели, не маркетинг.",
+ pairs:["impeccable","vercel-composition-patterns","web-design-guidelines"]},
+{id:"antialgorithm",t:"skill",c:"design",d:"Ломает «безопасный средний» выбор, который AI делает первым. Для открытых креативных решений: идеи, названия, стиль, цвет, композиция, слоганы.",
+ cmd:[["(авто)","когда креативный выбор оставлен агенту"],["\"будь смелее / не банально\"","явный вызов"],["\"придумай название\"","нейминг"],["\"предложи стиль и палитру\"","визуальное направление"],["\"идеи механик для игры\"","геймдизайн"]],
+ best:"Нейминг, концепции, визуальное направление, заголовки. Не для кода, README и коммитов.",
+ pairs:["hallmark","impeccable","yt-package","motion-art-direction","humanizer"]},
+{id:"web-design-guidelines",t:"skill",c:"design",d:"Ревью UI-кода на соответствие Web Interface Guidelines (Vercel): доступность, UX, best practices.",
+ cmd:[["\"review my UI\"","проверка интерфейса"],["\"check accessibility\"","аудит доступности"],["\"audit design\" · \"review UX\"","аудит UX"],["\"check my site against best practices\"","сверка с гайдлайнами"]],
+ best:"Финальная проверка перед релизом, код-ревью фронтенда.",
+ pairs:["impeccable","unslop","vercel-react-best-practices","agent-browser"]},
+{id:"archify",t:"skill",c:"design",d:"Валидированные диаграммы (архитектура, sequence, data-flow, ERD, state, timeline, waterfall) как интерактивный HTML с тёмной/светлой темой и экспортом в SVG/PNG/WebM. Умеет строить по коду репозитория.",
+ cmd:[["node archify.mjs doctor","проверка окружения"],["node archify.mjs guide","руководство"],["node archify.mjs demo","демо-диаграмма"],["node archify.mjs code-analysis","анализ архитектуры, связности, объёма рефакторинга"],["node archify.mjs finalize","сборка и валидация итогового HTML"],["archify explainer","объясняющая диаграмма-история"]],
+ best:"Объяснить систему, онбординг в чужой код, документация, схемы БД, Mermaid → красивый HTML.",
+ pairs:["archify-pr","mattpocock-skills","security-audit","claude-mem"]},
+{id:"archify-pr",t:"skill",c:"design",d:"Визуальные разборы веток, диффов и PR/MR: архитектурные, flow, ERD-изменения в виде диаграмм для ревью.",
+ cmd:[["\"объясни этот PR\"","walkthrough изменений"],["(предложение)","мягко предлагает диаграммы для крупных PR"],["\"объясни изменения в ветке\"","разбор diff текущей ветки"],["\"разбери MR / PR #123\"","GitHub PR или GitLab MR"]],
+ best:"Ревью больших PR с изменениями архитектуры или схемы данных. Требует archify.",
+ pairs:["archify","ponytail","mattpocock-skills"]},
+
+// ───────── VIDEO
+{id:"OpenMontage",t:"tool",c:"video",d:"Агентная видеостудия (репозиторий ~/src/OpenMontage): пайплайны из YAML собирают видео из сценария, озвучки (piper-tts), Remotion-композиций и HyperFrames.",
+ cmd:[["pipeline: animated-explainer","анимированный эксплейнер"],["pipeline: talking-head · avatar-spokesperson","говорящая голова / аватар"],["pipeline: clip-factory · podcast-repurpose","нарезка клипов / переупаковка подкаста"],["pipeline: documentary-montage · cinematic","документальный монтаж / кино-стиль"],["pipeline: screen-demo · localization-dub","демо экрана / дубляж"],["pipeline: character-animation · hybrid","персонажная анимация / гибрид"],["python render_demo.py","демо-рендер"]],
+ best:"Полностью сгенерированные видео «от идеи до MP4». Откройте папку проекта в Claude Code — там свой CLAUDE.md/AGENTS.md.",
+ pairs:["remotion-video","explainer-video","ffmpeg-skill","yt-script","motion-art-direction"],
+ warn:"Нужны API-ключи в ~/src/OpenMontage/.env"},
+{id:"ghost-editor",t:"skill",c:"video",d:"AI-видеоредактор: из сырого телефонного дубля делает готовый вертикальный рилс 1080×1920 — лучшие дубли, срез пауз, пословные субтитры не на лице, моушн-сцены, SFX и проверенный B-roll.",
+ cmd:[["\"edit this\" / \"сделай рилс\"","полный монтаж"],["\"make it look like this video\"","повторить стиль референса"],["\"add captions\" · \"remove the pauses\"","субтитры / срез пауз"],["21 стиль (recipes/)","clean-os, hologram-hud, swiss-grid, whiteboard, paper-collage, news-package, kinetic-doc…"],["doctor","проверка окружения"]],
+ best:"Говорящая голова для Reels / TikTok / Shorts за один заход.",
+ pairs:["zernio-publish","ffmpeg-skill","talking-head-b-roll","yt-shorts","humanizer"],
+ warn:"Требуется GEMINI_API_KEY (ELEVENLABS — по желанию)"},
+{id:"zernio-publish",t:"skill",c:"video",d:"Публикация, планирование и черновики готовых видео в Instagram, TikTok, YouTube Shorts через Zernio (идёт в комплекте с ghost-editor).",
+ cmd:[["\"выложи\" · \"опубликуй\"","публикация сейчас"],["\"запланируй на завтра\"","отложенный пост"],["\"в черновик\"","сохранить черновиком"]],
+ best:"Сразу после монтажа. Сам по себе экспорт публикацию не запускает.",
+ pairs:["ghost-editor","shorts","yt-seo","yt-package"]},
+{id:"shorts",t:"skill",c:"video",d:"Длинное видео → вирусные короткие клипы. faster-whisper на GPU транскрибирует, Claude оценивает сегменты, вы выбираете, Remotion рендерит анимированные субтитры (Bold / Bounce / Clean), FFmpeg экспортирует под платформы.",
+ cmd:[["/shorts <видео>","интерактивный пайплайн"],["стили субтитров","Bold · Bounce · Clean"],["экспорт","YouTube Shorts · TikTok · Instagram Reels"]],
+ best:"Подкасты, стримы, лекции → пачка шортсов.",
+ pairs:["yt-shorts","ffmpeg-skill","zernio-publish","yt-package"]},
+{id:"ffmpeg-skill",t:"skill",c:"video",d:"Локальный монтаж видео/аудио на FFmpeg: резка, склейка, рефрейм, скорость, субтитры, оверлеи, срез тишины, синхронизация, громкость (LUFS), HDR→SDR, экспорт под платформы. Без облака.",
+ cmd:[["doctor","94 возможности, проверка окружения"],["cut · join · reframe · speed","базовый монтаж"],["captions · overlays","субтитры и наложения"],["silence · loudness · sync","звук"],["export / check","экспорт и проверка под платформу"]],
+ best:"Любая работа с mp4/mov/wav/m4a — даже если пользователь не сказал «монтаж».",
+ pairs:["ghost-editor","shorts","remotion-video","yt-edit","OpenMontage"]},
+
+// ───────── MOTION
+{id:"animation-principles",t:"skill",c:"motion",d:"Фундамент: как должно двигаться. Тайминг, easing, overshoot, стаггер, длительности, синхронизация с битом. Независимо от технологии.",
+ cmd:[["\"анимация деревянная/плывёт\"","диагностика движения"],["\"подбери easing\"","кривые и длительности"],["\"движение выглядит роботизированно\"","разбор тайминга"],["\"как пользоваться Graph Editor\"","кривые в After Effects"],["\"сделай стаггер\"","задержки появления группы"]],
+ best:"Когда анимация «работает, но ощущается дёшево».",
+ pairs:["motion-art-direction","javascript-animation","remotion-video","vercel-react-view-transitions"]},
+{id:"motion-art-direction",t:"skill",c:"motion",d:"Арт-дирекшн моушн-видео: язык движения, тон, энергия, ритм, иерархия, сдержанность, консистентность между шотами.",
+ cmd:[["\"задай моушн-язык\"","бриф → правила движения"],["\"сделай арт-дирекшн видео\"","креативное направление"],["\"задай тон и темп\"","энергия и ритм"],["\"шоты не сочетаются\"","консистентность между сценами"]],
+ best:"Перед стартом любого моушн-проекта — уровень выше конкретных техник.",
+ pairs:["animation-principles","explainer-video","antialgorithm","remotion-video"]},
+{id:"remotion-video",t:"skill",c:"motion",d:"Видео на React через Remotion: композиции, useCurrentFrame / interpolate / spring, синхронизация с аудио, рендер MP4/GIF через CLI или @remotion/renderer.",
+ cmd:[["\"сделай видео на Remotion\"","композиция + рендер"],["шаблон на каждую запись","пакетный data-driven рендер"],["\"отрендери MP4/GIF из кода\"","CLI / @remotion/renderer"],["\"анимируй через spring / interpolate\"","анимационные примитивы"],["\"синхронизируй с аудио\"","движение под звук"]],
+ best:"Шоурилы, лого-анимации, шаблонные видео по данным.",
+ pairs:["chart-animation","explainer-video","OpenMontage","ffmpeg-skill","shorts"]},
+{id:"javascript-animation",t:"skill",c:"motion",d:"Анимация, где каждый кадр рисуется кодом на canvas — без ассетов. Один самодостаточный HTML, детерминированный и перематываемый.",
+ cmd:[["\"нарисуй анимацию в коде\"","canvas-анимация"],["\"анимированная история из фото\"","книжка/история"],["\"анимация без ассетов\"","всё рисуется кодом"],["\"рисованное видео\"","hand-drawn стиль"]],
+ best:"Zero-asset анимации, «рисованный» стиль, короткие анимированные фильмы.",
+ pairs:["lower-thirds","talking-head-b-roll","animation-principles"]},
+{id:"animated-infographic",t:"skill",c:"motion",d:"Анимированная инфографика: иерархия, поочерёдное появление, иконки, счётчики ключевых чисел, коннекторы.",
+ cmd:[["\"анимированная инфографика\"","макет + последовательная анимация"],["\"инфографика-видео\"","экспорт роликом"],["\"поочерёдное появление блоков\"","sequenced reveal"],["\"счётчик ключевого числа\"","анимированные цифры"]],
+ best:"Объяснить процесс или набор фактов визуально.",
+ pairs:["chart-animation","explainer-video","archify"]},
+{id:"chart-animation",t:"skill",c:"motion",d:"Data-viz в движении: bar chart race, CSV → видео, счётчики, рейтинги во времени, пакетный рендер одного шаблона по многим датасетам.",
+ cmd:[["\"bar chart race\"","гонка рейтингов"],["\"CSV в видео\"","данные → ролик"],["\"моушн-графика из процентов\"","статистика в движении"],["\"один шаблон на много датасетов\"","пакетный рендер"]],
+ best:"Статистика для соцсетей и YouTube.",
+ pairs:["remotion-video","animated-infographic","yt-script"]},
+{id:"explainer-video",t:"skill",c:"motion",d:"Эксплейнер 30–90 с: сценарий → раскадровка → сцены → синхронизация озвучки и субтитров → монтаж → полировка.",
+ cmd:[["\"30-секундный эксплейнер\"","полный цикл"],["\"turn this into a short explainer\"","из статьи или текста"],["\"сделай раскадровку\"","этап storyboard"],["\"синхронизируй озвучку и субтитры\"","этап синхронизации"]],
+ best:"Продуктовые и обучающие ролики «как это работает».",
+ pairs:["motion-art-direction","remotion-video","OpenMontage","humanizer"]},
+{id:"lower-thirds",t:"skill",c:"motion",d:"Анимированные плашки и оверлеи (имена, чироны, бейджи, напоминания о подписке) с прозрачным фоном: WebM alpha для OBS / ProRes 4444 для Premiere, Resolve, FCP.",
+ cmd:[["\"сделай lower third\"","плашка с альфой"],["\"плашка с именем\" · \"name strap\"","титр спикера"],["\"corner bug\" · \"напоминание о подписке\"","оверлеи в углу"],["WebM alpha · ProRes 4444","экспорт для OBS / NLE"]],
+ best:"Стримы и монтаж в NLE.",
+ pairs:["javascript-animation","ffmpeg-skill","ghost-editor"]},
+{id:"repo-launch-video",t:"skill",c:"motion",d:"Лонч-видео проекта из его же репозитория: берёт факты из README/changelog, показывает реальный код и вывод, рендерит MP4 15–30 с + GIF для README.",
+ cmd:[["\"launch video для репо\"","промо релиза"],["\"release video для v2.0\"","ролик к версии"],["\"GIF для README\"","короткое превью"]],
+ best:"Релизы open-source, анонсы версий.",
+ pairs:["remotion-video","deploy-to-vercel","humanizer"]},
+{id:"talking-head-b-roll",t:"skill",c:"motion",d:"B-roll моушн-графика поверх говорящей головы: транскрипция с таймингами, решает по фразам — спикер, оверлей или полноэкранная графика; рендер MP4 + альфа-слой.",
+ cmd:[["\"добавь b-roll\"","автоматическая графика по речи"],["\"графика поверх говорящей головы\"","оверлеи по фразам"],["MP4 + альфа-слой","экспорт для своего монтажа"]],
+ best:"Обучающие видео и интервью, где важны цифры и шаги.",
+ pairs:["ghost-editor","ffmpeg-skill","javascript-animation"]},
+
+// ───────── YOUTUBE
+{id:"yt-script",t:"skill",c:"youtube",d:"Сценарий YouTube-видео из сырой идеи: варианты хуков по 21 формуле с оценкой (hookscore.py), затем полный текст с отмеченными retention-битами.",
+ cmd:[["/yt-script","сценарий целиком"],["python hookscore.py","оценка хука: 5 свойств, вердикт 60% среднее + 40% слабейшее"],["\"напиши хук\" · \"начало видео\"","только первые секунды"],["\"сценарий из идеи\"","текст целиком"]],
+ best:"Перед записью, когда нет первых 15 секунд.",
+ pairs:["yt-package","yt-plan","humanizer","yt-retention"]},
+{id:"yt-package",t:"skill",c:"youtube",d:"Заголовок + текст превью как единая пара, с проверкой обрезки, дублирования и размытости.",
+ cmd:[["/yt-package","идеи заголовка и превью"],["\"title ideas\" · \"как назвать видео\"","заголовки"],["\"текст на превью\"","thumbnail text"],["\"мой CTR низкий\"","разбор упаковки"]],best:"Перед публикацией или при низком CTR.",pairs:["yt-script","yt-seo","antialgorithm"]},
+{id:"yt-seo",t:"skill",c:"youtube",d:"Описание, теги и поисковый текст под реальные запросы людей.",
+ cmd:[["/yt-seo","описание и теги"],["\"write my description\"","описание"],["\"tags\" · \"SEO\"","теги и поисковый текст"],["\"видео никто не находит\"","диагностика"]],best:"Когда видео «никто не находит».",pairs:["yt-package","yt-chapters","zernio-publish"]},
+{id:"yt-chapters",t:"skill",c:"youtube",d:"Главы (таймкоды) из транскрипта, проверенные по правилам YouTube, чтобы они реально отображались.",
+ cmd:[["/yt-chapters","таймкоды"],["\"add chapters\" · \"timestamps\"","главы из транскрипта"],["\"разбей видео на разделы\"","то же словами"]],best:"Длинные видео.",pairs:["yt-seo","yt-edit"]},
+{id:"yt-edit",t:"skill",c:"youtube",d:"Из транскрипта сырой записи — EDL: мёртвый воздух, слова-паразиты, повторные дубли с таймкодами.",
+ cmd:[["/yt-edit","список правок"],["\"cut the dead space\"","мёртвый воздух"],["\"tighten this video\"","ужать запись"],["\"я мямлил\"","паразиты и дубли"]],best:"«Я много мямлил» — ужать запись.",pairs:["ffmpeg-skill","ghost-editor","yt-retention"]},
+{id:"yt-shorts",t:"skill",c:"youtube",d:"Находит в длинном видео самодостаточные моменты для Shorts и пишет их.",
+ cmd:[["/yt-shorts","кандидаты в шортсы"],["\"cut this into shorts\"","нарезка"],["\"clip this\" · \"repurpose this video\"","переупаковка"],["\"что нарезать?\"","выбор моментов"]],best:"Переупаковка контента.",pairs:["shorts","ffmpeg-skill","zernio-publish"]},
+{id:"yt-retention",t:"skill",c:"youtube",d:"Читает экспорт удержания из YouTube Studio, находит точки ухода зрителей и что менять.",
+ cmd:[["/yt-retention","анализ CSV/графика"],["\"почему перестают смотреть\"","точки ухода"],["\"удержание плохое\"","что менять"]],best:"Плохое удержание, проблемы с темпом.",pairs:["yt-script","yt-edit","yt-audit"]},
+{id:"yt-audit",t:"skill",c:"youtube",d:"Аудит канала целиком: упаковка, регулярность, первые 15 секунд, приоритеты исправлений.",
+ cmd:[["/yt-audit <url>","аудит канала"],["\"audit my channel\"","полный аудит"],["\"почему канал не растёт\"","диагностика"],["\"review my videos\"","разбор роликов"]],best:"«Почему канал не растёт».",pairs:["yt-viral","yt-package","yt-plan"]},
+{id:"yt-viral",t:"skill",c:"youtube",d:"Что работает в нише: ранжирует видео по тому, насколько они обогнали свой канал, и называет формулу.",
+ cmd:[["/yt-viral","исследование ниши"],["\"что сейчас работает\"","тренды"],["\"найди вирусные видео в нише\"","ранжирование по обгону канала"]],best:"Конкурентный анализ, swipe-файл.",pairs:["yt-plan","yt-script","agent-browser"]},
+{id:"yt-plan",t:"skill",c:"youtube",d:"Контент-план на неделю или месяц под реальную производительность автора.",
+ cmd:[["/yt-plan","календарь"],["\"plan my week\"","план на неделю"],["\"контент-календарь на месяц\"","план на месяц"],["\"что постить\"","идеи под ваш темп"]],best:"«Не знаю, что снимать дальше».",pairs:["yt-viral","yt-script"]},
+{id:"yt-comment",t:"skill",c:"youtube",d:"Черновики ответов на комментарии голосом автора, с триажем — на что стоит отвечать.",
+ cmd:[["/yt-comment","ответы"],["\"reply to my comments\"","черновики ответов"],["\"разбери комментарии\"","триаж: на что отвечать"],["\"меня спросили X\"","ответ на конкретный"]],best:"Работа с комьюнити.",pairs:["humanizer"]},
+
+// ───────── THREE
+...[
+ ["threejs-fundamentals","Сцена, камеры, рендерер, тон-маппинг, цикл анимации, иерархия объектов, математика, очистка. WebGL и WebGPU/TSL.","Старт любого 3D-проекта.",["\"создай 3D-сцену\"","\"настрой камеру и рендерер\"","\"утечка памяти в сцене\""]],
+ ["threejs-geometry","Встроенные формы, 3D-текст, буферы вершин, merge, instancing, batching, точки и линии.","Свои меши и массовые объекты.",["\"3D-текст\"","\"тысячи одинаковых объектов\"","\"облако точек\""]],
+ ["threejs-materials","Материалы: unlit, PBR, toon, точки/линии, blending, stencil, node-материалы TSL.","Внешний вид поверхностей.",["\"какой материал выбрать\"","\"toon-шейдинг\"","\"прозрачность ломается\""]],
+ ["threejs-lighting","Источники света в физических единицах, тени, HDR-окружение, light probes.","Свет, тени, IBL.",["\"настрой свет\"","\"shadow acne\"","\"HDR-окружение\""]],
+ ["threejs-textures","Загрузка изображений, color space, UV, KTX2/HDR, render targets, память текстур.","Всё про картинки на материалах.",["\"текстура блёклая\"","\"настрой UV\"","\"render target\""]],
+ ["threejs-loaders","glTF + Draco/meshopt/KTX2, HDR/EXR, прогресс, кэш, клонирование, dispose.","Загрузка моделей и окружений.",["\"загрузи glTF\"","\"прогресс загрузки\"","\"клонировать модель\""]],
+ ["threejs-asset-pipeline","gltf-transform: inspect/validate/optimize, Draco, meshopt, квантование, WebP/AVIF, gltfjsx.","Сжатие моделей до загрузки.",["gltf-transform inspect · validate","анализ модели","gltf-transform optimize","сжатие","npx gltfjsx","модель → JSX"]],
+ ["threejs-animation","Keyframe, скелетная, morph-target анимация, микширование и crossfade клипов.","Оживить модели.",["\"проиграй анимацию glTF\"","\"crossfade между клипами\"","\"morph targets\""]],
+ ["threejs-interaction","Raycasting, OrbitControls, гизмо, drag, hover, box-selection.","Интерактивность сцены.",["\"клик по 3D-объекту\"","\"OrbitControls\"","\"перетаскивание в сцене\""]],
+ ["threejs-shaders","GLSL vertex/fragment, uniforms, shader chunks, расширение материалов, порт на TSL.","Кастомные эффекты.",["\"напиши шейдер\"","\"onBeforeCompile\"","\"перенеси на TSL\""]],
+ ["threejs-postprocessing","Composer, bloom, DoF, AO, цветокоррекция, node-пайплайн WebGPU.","Пост-эффекты.",["\"добавь bloom\"","\"глубина резкости\"","\"свой экранный эффект\""]],
+ ["threejs-performance","Статистика рендера, draw calls, LOD, fill rate, GPU compute для частиц.","Сцена тормозит.",["\"сцена тормозит\"","\"много draw calls\"","\"LOD для моделей\""]],
+ ["threejs-react-three-fiber","React Three Fiber + drei: сцена как JSX, хуки, события, адаптивная производительность.","3D внутри React.",["\"3D в React\"","useFrame · useLoader","\"drei-хелперы\""]],
+].map(([id,d,b,x])=>({id,t:"skill",c:"three",d,cmd:[["(авто)","подхватывается по теме запроса"],...(x.length===6?[[x[0],x[1]],[x[2],x[3]],[x[4],x[5]]]:x.map(p=>[p,"триггер"]))],best:b,
+  pairs:["threejs-fundamentals","threejs-performance","threejs-react-three-fiber","hallmark"].filter(x=>x!==id)})),
+
+// ───────── ENGINEERING
+{id:"ponytail",t:"plugin",c:"eng",d:"«Ленивый сеньор»: самое простое и короткое решение, которое реально работает. YAGNI, stdlib прежде всего, никаких лишних абстракций, ответ читается за один проход.",
+ cmd:[["/ponytail","режим для любой coding-задачи"],["/ponytail-review","ревью изменения: логика, безопасность, нагрузка, тесты, лишние строки"],["/ponytail-audit","аудит всего репо: баги, дыры, медленные места, что удалить"],["/ponytail-debt","реестр отложенных `shortcut:` комментариев"],["/ponytail-task-to-pr","задача → worktree → код → тесты → PR → до 10 раундов ревью"],["/ponytail-gain","замеренная экономия (код, стоимость, скорость)"],["/ponytail-help","справка по уровням и командам"],["/ponytail lite · full · ultra","уровень строгости"],["\"stop ponytail\" · \"normal mode\"","выключить режим"]],
+ best:"Повседневный кодинг, когда хочется минимального диффа без оверинжиниринга.",
+ pairs:["mattpocock-skills","security-audit","archify-pr","context-mode"]},
+{id:"mattpocock-skills",t:"plugin",c:"eng",d:"Набор инженерных скиллов Matt Pocock: grilling, спеки и тикеты, TDD, код-ревью, доменное моделирование, архитектура.",
+ cmd:[["/ask-matt","роутер: какой скилл подходит"],["/grill-me · /grill-with-docs","жёсткое интервью по плану (+ ADR и глоссарий)"],["/to-spec · /to-tickets","разговор → спека → тикеты в трекер"],["/implement · /implement-spec","реализация по спеке/тикетам"],["/tdd","red-green-refactor"],["/diagnosing-bugs","цикл диагностики сложных багов"],["/code-review","ревью от фиксированной точки: стандарты + корректность"],["/codebase-design · /improve-codebase-architecture","глубокие модули, HTML-отчёт по архитектуре"],["/domain-modeling","GLOSSARY.md и ADR"],["/prototype · /research","одноразовый прототип / исследование по первоисточникам"],["/wayfinder · /triage","большие работы через тикеты / триаж issue"],["/pr · /retro · /handoff","текст PR / ретро / передача сессии"],["/teach · /wait-what · /to-questionnaire","обучение / перепитч / опросник"],["/git-guardrails-claude-code · /setup-pre-commit","хуки против опасных git-команд / Husky"],["/setup-matt-pocock-skills","разовая настройка репо"]],
+ best:"Структурный процесс: идея → допрос → спека → тикеты → TDD → ревью.",
+ pairs:["grill-me","ponytail","archify","claude-mem","security-audit"]},
+{id:"grill-me",t:"skill",c:"eng",d:"Безжалостное интервью по плану или дизайну, пока каждое решение не обоснованно. Есть близнец grilling — тот же подход для любой идеи/решения.",
+ cmd:[["/grill-me","допрос по плану"],["/grilling","стресс-тест идеи"]],
+ best:"До начала работ, когда план кажется готовым, но не проверен.",
+ pairs:["mattpocock-skills","archify","antialgorithm"]},
+{id:"security-audit",t:"skill",c:"eng",d:"Cloudflare: гайд по безопасности и поиск уязвимостей в кодовых базах, API, сервисах, CLI, библиотеках. Фокус-ревью, ревью одного диффа/PR (в т.ч. в CI) или полный аудит/пентест с отчётом.",
+ cmd:[["\"security review этого PR\"","ревью изменения"],["\"полный аудит / pen test\"","комплексный отчёт"],["вопрос по безопасности","консультация"]],
+ best:"Перед релизом, на PR с аутентификацией/вводом данных, периодические аудиты.",
+ pairs:["ponytail","archify","mattpocock-skills"]},
+
+// ───────── TEXT
+{id:"humanizer",t:"skill",c:"text",d:"Переписывает AI-звучащий текст, чтобы он читался как автор, не меняя смысла. Убирает «не X, а Y», триады, громкие заявления, тире, канцелярит, жирные метки.",
+ cmd:[["\"humanize this\"","переписать"],["\"проверь на AI-признаки\"","ревью текста"],["\"убери AI-тон из поста\"","правка без смены смысла"]],
+ best:"Посты, письма, описания, сценарии — всё, что прочтёт человек.",
+ pairs:["writing-guidelines","yt-script","hallmark","unslop"]},
+{id:"writing-guidelines",t:"skill",c:"text",d:"Ревью документации и прозы по Writing Guidelines (Vercel): голос, тон, стиль.",
+ cmd:[["\"review my docs\"","аудит текста"],["\"check writing style\" · \"audit prose\"","стиль"],["\"review docs voice and tone\"","голос и тон"]],best:"Документация, справочные страницы.",pairs:["humanizer","web-design-guidelines"]},
+
+// ───────── MEMORY
+{id:"claude-mem",t:"plugin",c:"memory",d:"Постоянная память между сессиями: следующая сессия начинается там, где закончилась прошлая. Локальный воркер + БД наблюдений, поиск, таймлайны, отчёты.",
+ cmd:[["/mem-search","поиск по памяти: search → timeline → get_observations"],["/make-plan · /do · /build","план → исполнение субагентами → полный цикл"],["/handoff","HANDOFF.md для новой сессии"],["/learn-codebase · /smart-explore","прочитать кодовую базу / AST-поиск tree-sitter"],["/timeline-report · /weekly-digests","история проекта"],["/knowledge-agent","«мозги» из наблюдений"],["/pathfinder","карта фич и дубликатов"],["/babysit · /standup","следить за PR / стендап по веткам"],["/backup-setup · /cloud-sync","бэкапы / облачная синхронизация"],["/how-it-works · /set-mode · /mode-creator","устройство / режимы"]],
+ best:"Долгие проекты, к которым возвращаетесь много раз.",
+ pairs:["context-mode","mattpocock-skills","archify"],
+ warn:"Завершите настройку: http://127.0.0.1:37738/?setup=1"},
+{id:"context-mode",t:"plugin",c:"memory",d:"Экономит контекстное окно: выполнение кода в песочнице, FTS5-поиск по выводу вместо вываливания его в контекст, непрерывность сессий. Локально и бесплатно.",
+ cmd:[["/ctx-stats","сколько контекста сэкономлено"],["/ctx-doctor","проверка установки"],["/ctx-upgrade","обновление"],["ctx_execute · ctx_search","MCP: запуск кода / поиск по выводу"],["ctx_resume","сводка прошлой сессии"],["ctx_purge","очистить индекс"]],
+ best:"Длинные сессии с большими логами, тестами, выводом команд.",
+ pairs:["claude-mem","ponytail","agent-browser"]},
+
+// ───────── BROWSER
+{id:"agent-browser",t:"tool",c:"browser",d:"CLI браузер-автоматизации для агентов (Vercel Labs, v0.45) со встроенным Chrome: открыть, кликнуть, заполнить, скриншот, снапшот доступности.",
+ cmd:[["agent-browser open <url>","открыть страницу"],["agent-browser snapshot","дерево элементов с ссылками @e1…"],["agent-browser click @e2 · fill @e3 \"text\"","взаимодействие"],["agent-browser screenshot","скриншот"],["agent-browser install","установить Chrome"]],
+ best:"E2E-проверки своих страниц, сбор данных, визуальная проверка UI.",
+ pairs:["impeccable","web-design-guidelines","yt-viral","context-mode"]},
+{id:"ego-browser",t:"skill",c:"browser",d:"Скилл для ego lite — Chromium-браузера для людей и агентов, где агент работает в ваших залогиненных сессиях.",
+ cmd:[["ego-browser skill","вывести актуальный гайд (запускать перед задачами)"],["ego-browser nodejs","управление страницей через node-скрипты"],["ego-browser upgrade","обновить ego lite"]],
+ best:"Задачи на сайтах, где нужен ваш логин (кабинеты, соцсети).",
+ pairs:["agent-browser","yt-audit","zernio-publish"],
+ warn:"Нужно приложение ego lite (lite.ego.app) — пока не установлено"},
+
+// ───────── VERCEL
+{id:"deploy-to-vercel",t:"skill",c:"vercel",d:"Деплой приложений и сайтов на Vercel, превью-деплои, выдача ссылки.",
+ cmd:[["\"задеплой и дай ссылку\"","продакшн / превью"],["\"deploy my app\" · \"push this live\"","продакшн"],["\"create a preview deployment\"","превью-деплой"]],best:"Быстро выложить сайт.",pairs:["vercel-cli-with-tokens","hallmark","vercel-optimize"]},
+{id:"vercel-cli-with-tokens",t:"skill",c:"vercel",d:"Vercel CLI через токены без интерактивного логина: проекты, env-переменные, деплой.",
+ cmd:[["\"set up vercel\" · \"add env vars\"","настройка"],["\"deploy to vercel\" (с токеном)","деплой без логина"],["VERCEL_TOKEN","переменная для CLI"]],best:"CI и автоматизация.",pairs:["deploy-to-vercel"]},
+{id:"vercel-optimize",t:"skill",c:"vercel",d:"Оптимизация стоимости и скорости задеплоенных проектов по реальным метрикам Vercel: кэш, функции, билды, Core Web Vitals.",
+ cmd:[["\"сократи счёт Vercel\"","ранжированные рекомендации"],["\"сайт на Vercel тормозит\"","производительность"],["\"улучши Core Web Vitals\"","метрики страницы"]],best:"Next.js / SvelteKit / Nuxt в продакшене.",pairs:["vercel-react-best-practices","deploy-to-vercel"]},
+{id:"vercel-react-best-practices",t:"skill",c:"vercel",d:"Гайдлайны производительности React/Next.js от Vercel: data fetching, бандл, рендеринг.",
+ cmd:[["(авто)","при написании/ревью React-кода"],["\"оптимизируй React-компонент\"","лишние рендеры, мемоизация"],["\"уменьши бандл\"","размер JS"],["\"ускорь загрузку данных\"","водопады запросов"]],best:"Любой React/Next-код.",pairs:["vercel-composition-patterns","ponytail","web-design-guidelines"]},
+{id:"vercel-composition-patterns",t:"skill",c:"vercel",d:"Масштабируемые паттерны композиции React: compound components, render props, контексты, API React 19.",
+ cmd:[["(авто)","рефакторинг компонентов с кучей boolean-пропсов"],["\"compound components\"","составные компоненты"],["\"render props / context\"","паттерны API"]],best:"Библиотеки компонентов.",pairs:["vercel-react-best-practices","interface-design"]},
+{id:"vercel-react-view-transitions",t:"skill",c:"vercel",d:"View Transition API в React: переходы между страницами, shared elements, enter/exit, Next.js.",
+ cmd:[["(авто)","анимации маршрутов и списков"],["<ViewTransition>","компонент перехода"],["addTransitionType","тип перехода"],["::view-transition-*","CSS-псевдоэлементы"]],best:"Нативно ощущаемые переходы.",pairs:["animation-principles","impeccable"]},
+{id:"vercel-react-native-skills",t:"skill",c:"vercel",d:"Best practices React Native и Expo: списки, анимации, нативные модули, производительность.",
+ cmd:[["(авто)","мобильная разработка"],["\"оптимизируй список\"","производительность FlatList"],["\"анимация в Expo\"","нативные анимации"],["\"нативный модуль\"","интеграция"]],best:"Мобильные приложения.",pairs:["impeccable","vercel-react-best-practices"]},
+
+// ───────── AGENTS / BUILT-IN / EXTRA TOOLS
+{id:"impeccable-finish-reviewer",t:"agent",c:"agents",d:"Агент-ревьюер готовой сборки Impeccable: сверяет результат с контрактом направления, утверждённым макетом и планкой качества, возвращает упорядоченный список существенных правок. Ничего не пишет сам.",
+ cmd:[["Agent(subagent_type: impeccable-finish-reviewer)","запуск вручную через Agent tool"],["(авто)","вызывается impeccable в конце крупной сборки"]],
+ best:"Финальная проверка перед сдачей страницы или приложения.",pairs:["impeccable","impeccable-documenter","web-design-guidelines"]},
+{id:"impeccable-documenter",t:"agent",c:"agents",d:"Фиксирует DESIGN.md и sidecar-файл по законченной сборке: выводит дизайн-систему из того, что реально отправлено, а не из намерений.",
+ cmd:[["Agent(subagent_type: impeccable-documenter)","запуск вручную"],["(авто)","вызывается после финиша impeccable"]],
+ best:"Когда сайт готов и нужно описать его дизайн-систему.",pairs:["impeccable","impeccable-finish-reviewer","interface-design"]},
+{id:"impeccable-asset-producer",t:"agent",c:"agents",d:"Делает чистые переиспользуемые растровые ассеты по утверждённым референсам Impeccable, не меняя направление дизайна.",
+ cmd:[["Agent(subagent_type: impeccable-asset-producer)","запуск вручную"],["(авто)","вызывается, когда макету нужны картинки и текстуры"]],
+ best:"Иллюстрации, фоны и текстуры в стиле утверждённого макета.",pairs:["impeccable","hallmark"]},
+{id:"impeccable-motion-reviewer",t:"agent",c:"agents",d:"Ревьюер движения: смотрит записанный моушн на непрерывность, тайминг, ремесло и поведение при reduced-motion. Только чтение, правки с цитатами из доказательств.",
+ cmd:[["Agent(subagent_type: impeccable-motion-reviewer)","запуск вручную"],["(авто)","вызывается после animate / overdrive"]],
+ best:"Проверка анимаций перед релизом.",pairs:["impeccable","animation-principles","motion-art-direction"]},
+{id:"impeccable-manual-edit-applier",t:"agent",c:"agents",d:"Применяет пачки ручных правок текста (live copy-edit) Impeccable к исходникам и возвращает канонический результат.",
+ cmd:[["Agent(subagent_type: impeccable-manual-edit-applier)","запуск вручную"],["(авто)","вызывается live-режимом impeccable"]],
+ best:"Когда правите тексты прямо на странице в live-режиме.",pairs:["impeccable","humanizer"]},
+{id:"built-in-agents",t:"agent",c:"agents",d:"Встроенные субагенты Claude Code. Запускаются через Agent tool, каждый со своим набором инструментов и своим контекстом.",
+ cmd:[["Explore","быстрый read-only поиск по многим файлам"],["Plan","архитектор: план реализации, критичные файлы"],["general-purpose","многошаговые задачи и поиск"],["claude-code-guide","вопросы про Claude Code, SDK, API"],["web-fetch","прочитать публичную страницу по URL"],["statusline-setup","настройка строки статуса"],["claude","универсальный агент по умолчанию"],["fork","ответвление себя с полным контекстом"]],
+ best:"Широкий поиск по репозиторию, планирование и параллельные исследования без захламления основного контекста.",pairs:["context-mode","mattpocock-skills","ponytail"]},
+{id:"claude-code-commands",t:"tool",c:"agents",d:"Встроенные скиллы и команды Claude Code: ревью, симплификация, безопасность, расписание, настройки, запуск приложения.",
+ cmd:[["/code-review","ревью диффа: low · medium · high · xhigh · max · ultra"],["/code-review --fix","применить найденное"],["/code-review --comment","комментарии в PR"],["/simplify","сократить и убрать повторы в изменённом коде"],["/security-review","ревью безопасности ветки"],["/init","создать CLAUDE.md"],["/loop 5m /cmd","повторять по интервалу или самотемпом"],["/schedule","облачные задачи по cron"],["/update-config","hooks, permissions, env в settings.json"],["/fewer-permission-prompts","allowlist по истории вызовов"],["/run","запустить приложение и посмотреть результат"],["/ship · /steward","PR, ревью и сопровождение до слияния"],["/model","сменить модель"],["/claude-api","справка по Claude API и SDK"],["/keybindings-help","свои сочетания клавиш"]],
+ best:"Каждый день: проверка изменений перед коммитом и автоматизация рутины.",pairs:["ponytail","mattpocock-skills","security-audit"]},
+{id:"anthropic-skills",t:"plugin",c:"agents",d:"Скиллы Anthropic для документов и исследований: Word, PowerPoint, Excel, PDF, Google Workspace, глубокий поиск, создание скиллов.",
+ cmd:[["anthropic-skills:docx","Word-документы и шаблоны"],["anthropic-skills:pptx","презентации PowerPoint"],["anthropic-skills:xlsx","таблицы, csv, tsv"],["anthropic-skills:pdf","читать, склеить, разрезать, заполнить PDF"],["anthropic-skills:docs","редактируемые документы Claude Docs"],["anthropic-skills:google-workspace","Google Docs, Sheets, Slides"],["anthropic-skills:deep-research","исследование по многим источникам"],["anthropic-skills:skill-creator","создать и протестировать скилл"],["anthropic-skills:chrome-browser","работа через Claude in Chrome"],["anthropic-skills:computer-use","управление приложениями на ПК"],["anthropic-skills:morning","утренний бриф"]],
+ best:"Офисные файлы и исследования, когда результатом должен быть документ.",pairs:["humanizer","writing-guidelines","claude-in-chrome"]},
+{id:"RTK",t:"tool",c:"eng",d:"Rust Token Killer: прокси для CLI, который сжимает вывод команд до 90%. Хук автоматически переписывает Bash-вызовы, например git status в rtk git status.",
+ cmd:[["rtk gain","сводка сэкономленных токенов"],["rtk gain --history","история команд с экономией"],["rtk discover","что упущено в истории Claude Code"],["rtk proxy <cmd>","выполнить без фильтра (для отладки)"],["rtk --version","проверка установки"],["git status → rtk git status","автозамена хуком PreToolUse"]],
+ best:"Длинные сессии с большим выводом git, npm, тестов.",pairs:["context-mode","ponytail"],warn:"Хук прописан в E:\\AI-OperatingFolder\\claude\\settings.json (старый профиль)"},
+{id:"awwwards-mcp",t:"tool",c:"browser",d:"MCP-сервер с вдохновением с Awwwards: скриншоты, движение и данные сцен лучших сайтов для агентов. Установлен в node_modules (v1.23).",
+ cmd:[["npx awwwards-mcp","запуск MCP-сервера"],["npx awwwards-index","построить индекс"],["npx awwwards-verify","проверка данных"],["npx awwwards-build-project","сборка проекта по референсам"],["node scripts/doctor.mjs","диагностика окружения"]],
+ best:"Референсы и визуальное направление перед дизайном сайта.",pairs:["hallmark","impeccable","antialgorithm"],warn:"Подключение к Claude Code как MCP проверьте отдельно (claude mcp list)"},
+{id:"claude-in-chrome",t:"tool",c:"browser",d:"Расширение Chrome: Claude управляет вашим браузером. Клики, формы, скриншоты, консоль, сеть, запись GIF.",
+ cmd:[["tabs_context_mcp","список доступных вкладок (старт сессии)"],["tabs_create_mcp · tabs_close_mcp","открыть и закрыть вкладку"],["navigate","перейти по URL"],["read_page · get_page_text","дерево элементов / текст страницы"],["find","найти элемент по описанию"],["computer","клик, ввод, скриншот, скролл"],["form_input","заполнить поле формы"],["javascript_tool","выполнить JS на странице"],["read_console_messages","логи консоли с фильтром pattern"],["read_network_requests","сетевые запросы"],["gif_creator","записать GIF действий"],["resize_window","размер окна для адаптива"],["file_upload · upload_image","загрузка файлов"]],
+ best:"Проверка своих страниц, регистрации, сбор данных, запись демо.",pairs:["agent-browser","ego-browser","impeccable","web-design-guidelines"]},
+{id:"claude-artifacts",t:"tool",c:"browser",d:"Публикация страниц как артефактов Claude: приватная ссылка, версии, комментарии, база данных страницы.",
+ cmd:[["guide","правила страницы, дизайна, диаграмм"],["publish_version","опубликовать HTML целиком"],["edit_version","точечная правка опубликованной версии"],["publish_files","опубликовать файлы с диска"],["list_artifacts · get_artifact","список и состояние"],["read_artifact","прочитать текущий HTML"],["db_write · db_query","база данных артефакта"],["read_comments · reply_comment","комментарии"],["delete_artifact","удалить (только по просьбе)"]],
+ best:"Поделиться готовой страницей по ссылке, например этой картотекой.",pairs:["hallmark","impeccable","deploy-to-vercel"]},
+{id:"claude-docs",t:"tool",c:"browser",d:"Claude Docs и Platform docs: живые документы и официальная документация API Anthropic.",
+ cmd:[["batch · update","создать и править документ"],["read · query","прочитать и найти"],["guide","правила docs по темам"],["export","экспорт документа"],["search_docs","поиск по документации API"],["get_doc","страница документации"],["get_navigation","структура документации"],["get_api_endpoint","описание эндпоинта API"]],
+ best:"Документы для команды и проверка фактов про Claude API.",pairs:["anthropic-skills","humanizer"]},
+{id:"VoiceStudio",t:"tool",c:"video",d:"Локальное приложение для озвучки (Electron) с моделями в E:\\AI-OperatingFolder\\VoiceStudio. Нужно для голосовых дорожек видео.",
+ cmd:[["tools\\VoiceStudio","приложение"],["VoiceStudio\\models","локальные модели голоса"],["VoiceStudio\\project","проекты озвучки"],["piper-tts","озвучка в пайплайнах OpenMontage"]],
+ best:"Озвучка роликов без облака.",pairs:["OpenMontage","explainer-video","ffmpeg-skill"]},
+{id:"grilling",t:"skill",c:"eng",d:"Тот же допрос, что и grill-me, но для любой идеи или решения, не только для плана реализации.",
+ cmd:[["/grilling","стресс-тест идеи"],["\"grill me on this\"","явный вызов"],["\"пройдись по слабым местам\"","разбор допущений"],["\"что я упустил\"","поиск дыр в решении"]],
+ best:"Решения, где цена ошибки высока.",pairs:["grill-me","mattpocock-skills","antialgorithm"]},
+{id:"libupdate",t:"skill",c:"eng",d:"Обновляет эту библиотеку: находит новые скиллы, плагины, агентов и MCP-инструменты и сама создаёт для них карточки в нужной категории.",
+ cmd:[["/libupdate","проверить новое и добавить карточки в skills.html"],["\"обнови библиотеку\"","то же фразой"],["\"проверь новые плагины\"","только отчёт, что появилось"],["node scripts/libupdate.mjs","сканер: JSON с новыми элементами"],["node scripts/libupdate.mjs check","проверка целостности skills.html"]],
+ best:"После установки любого скилла, плагина или инструмента: одна команда, и каталог снова актуален.",pairs:["mattpocock-skills","claude-code-commands","anthropic-skills"],
+ k:"обновить каталог библиотека новые скиллы плагины карточки сканер sync update catalog scan new skills libupdate"},
+// @@LIBUPDATE:S-END (новые карточки вставляются строго выше этой строки)
+];
+
+// ───────── ДОПОЛНИТЕЛЬНЫЕ КОМАНДЫ: "команда|пояснение"
+const EXTRA = {
+ impeccable:["/impeccable craft|сборка с нуля по плану","/impeccable live|правка страницы в живом режиме","/impeccable document|записать DESIGN.md","/impeccable pin <cmd>|закрепить команду как отдельную","\"сделай лендинг\"|без команды, по теме","\"разбери дизайн страницы\"|критика существующего","\"сделай мобильную версию\"|адаптация","\"улучши типографику\"|шрифты и ритм","\"добавь состояния загрузки и ошибок\"|крайние случаи"],
+ hallmark:["\"сделай сайт студии\"|студия, агентство","\"страница продукта с ценами\"|продуктовый лендинг","\"portfolio\"|портфолио","\"one-page сайт\"|короткая страница","\"выбери стиль и сделай\"|направление в комплекте"],
+ "frontend-design":["\"retro / brutalist / editorial\"|задать стилистику","\"сделай шапку и футер\"|части страницы","\"подбери палитру и шрифты\"|визуальная система","\"добавь тактильность и фактуру\"|текстуры"],
+ unslop:["\"убери градиенты и эмодзи-иконки\"|типичный AI-вид","\"поправь отступы и сетку\"|ритм","\"подбери нормальные шрифты\"|типографика","\"улучши контраст\"|читаемость","\"оживи карточки\"|одинаковые блоки"],
+ "interface-design":["\"сделай таблицу данных\"|плотные интерфейсы","\"состояния: пусто, загрузка, ошибка\"|полнота экрана","\"токены и отступы\"|дизайн-токены","\"sidebar и навигация\"|каркас приложения"],
+ antialgorithm:["\"дай необычный вариант\"|уйти от шаблона","\"3 неожиданных направления\"|варианты","\"придумай слоган\"|тексты","\"другая композиция постера\"|раскладка"],
+ "web-design-guidelines":["\"проверь формы и фокус\"|ввод и доступность","\"контраст и размеры\"|читаемость","\"клавиатура и aria\"|навигация","\"отчёт по файлу src/App.tsx\"|ревью конкретного файла"],
+ archify:["node archify.mjs --help|все режимы","\"нарисуй ERD по моей БД\"|схема данных","\"sequence-диаграмма запроса\"|взаимодействия","\"state-диаграмма\"|жизненный цикл","\"экспорт в SVG / PNG / WebM\"|выгрузка","\"таймлайн проекта\"|хронология"],
+ "archify-pr":["\"диаграмма изменений для PR\"|визуальный diff","\"что поменялось в схеме БД\"|ERD-изменения","\"flow до и после\"|сравнение"],
+ OpenMontage:["pipeline: music-video|клип под музыку","pipeline: product-ad|рекламный ролик","pipeline: tutorial|обучающее видео","\"сделай видео из сценария\"|запуск словами","\"добавь озвучку piper\"|голос","\"отрендери через Remotion\"|композиция"],
+ "ghost-editor":["\"сделай стиль whiteboard\"|выбор рецепта","\"добавь SFX\"|звуки","\"сними лицо с субтитров\"|субтитры не на лице","\"срежь повторные дубли\"|лучший дубль","\"вертикальный 1080x1920\"|формат Reels"],
+ "zernio-publish":["\"опубликуй в TikTok\"|одна платформа","\"выложи везде\"|три платформы","\"запланируй на пятницу 18:00\"|отложенный пост","\"черновик с описанием\"|без публикации"],
+ shorts:["\"найди 5 лучших моментов\"|кандидаты","\"стиль Bold\"|субтитры","\"сделай вертикальные клипы\"|9:16","\"экспорт для TikTok\"|пресет"],
+ "ffmpeg-skill":["\"вырежи 00:30–01:10\"|резка","\"склей два файла\"|join","\"сделай вертикальным 9:16\"|reframe","\"ускорь в 1.5 раза\"|speed","\"убери тишину\"|silence","\"нормализуй громкость -14 LUFS\"|loudness","\"HDR в SDR\"|цвет","\"вшей субтитры\"|captions"],
+ "animation-principles":["\"подбери длительность\"|тайминг","\"добавь overshoot\"|упругость","\"сделай каскад\"|stagger","\"движение под бит\"|музыка"],
+ "motion-art-direction":["\"опиши характер движения\"|motion-язык","\"единый стиль переходов\"|консистентность","\"что убрать из шота\"|сдержанность"],
+ "remotion-video":["npx remotion studio|предпросмотр","npx remotion render|рендер MP4","npx remotion still|кадр PNG","\"сделай сцену с титрами\"|композиция","\"gif для README\"|вывод GIF"],
+ "javascript-animation":["\"seekable canvas\"|перемотка кадров","\"MP4 из canvas\"|рендер","\"hand-drawn шрифт\"|рисованный стиль","\"синтез музыки кодом\"|вместе с soundtrack"],
+ "animated-infographic":["\"иконки и коннекторы\"|схема процесса","\"вертикальный формат\"|для соцсетей","\"счётчик от 0 до 5000\"|числа"],
+ "chart-animation":["\"линейный график во времени\"|тренды","\"рейтинг топ-10\"|гонка","\"подпиши ключевые моменты\"|аннотации"],
+ "explainer-video":["\"90-секундный эксплейнер\"|длинный","\"напиши сценарий и озвучку\"|текст","\"добавь субтитры\"|чтение без звука"],
+ "lower-thirds":["\"плашка в стиле новостей\"|broadcast","\"бейдж подписки\"|CTA","\"титры песни\"|музыкальные","\"ProRes 4444 для Premiere\"|NLE"],
+ "repo-launch-video":["\"15-секундный тизер\"|коротко","\"покажи реальный вывод CLI\"|демо","\"собери по CHANGELOG\"|релиз"],
+ "talking-head-b-roll":["\"полноэкранная графика на цифрах\"|факты","\"оверлей по ключевым словам\"|слова","\"альфа-слой для моего монтажа\"|экспорт"],
+ "yt-script":["\"21 формула хука\"|варианты","\"сценарий на 8 минут\"|длинное","\"отметь retention-биты\"|разметка","\"перепиши интро\"|правка"],
+ "yt-package":["\"5 заголовков с тезисом\"|варианты","\"проверь обрезку на мобиле\"|длина","\"не дублируй заголовок на превью\"|пара","\"сравни два варианта\"|A/B"],
+ "yt-seo":["\"описание с ключом в первых 2 строках\"|SEO","\"теги по запросам\"|ключи","\"закреплённый комментарий\"|CTA","\"хештеги\"|3 штуки"],
+ "yt-chapters":["\"проверь главы по правилам\"|валидация","\"минимум 3 главы от 00:00\"|требования","\"короткие названия\"|читаемость"],
+ "yt-edit":["\"список правок с таймкодами\"|EDL","\"найди дубли\"|retakes","\"отметь слова-паразиты\"|filler","\"сократи до 8 минут\"|целевой хронометраж"],
+ "yt-shorts":["\"найди 10 моментов\"|выбор","\"самодостаточные клипы\"|без контекста","\"хук для каждого клипа\"|начало","\"подпись и заголовок\"|тексты"],
+ "yt-retention":["\"где провал на 0:30\"|разбор","\"сравни два видео\"|A/B","\"что менять в интро\"|рекомендации","\"CSV из Studio\"|вход"],
+ "yt-audit":["\"аудит первых 15 секунд\"|интро","\"что чинить первым\"|приоритеты","\"упаковка последних 10 видео\"|разбор"],
+ "yt-viral":["\"аутлайеры в моей нише\"|выбросы","\"назови формулу\"|паттерн","\"что повторить без копирования\"|идеи"],
+ "yt-plan":["\"план на 4 недели\"|месяц","\"2 видео в неделю\"|мощность","\"порядок тем\"|очередь","\"что снимать пачкой\"|batch"],
+ "yt-comment":["\"ответь коротко и тепло\"|тон","\"пропусти спам\"|триаж","\"закрепи лучший вопрос\"|вовлечение"],
+ "threejs-fundamentals":["\"setCreationTime ... PerspectiveCamera\"|камера","\"resize canvas\"|адаптив","\"dispose геометрий\"|очистка"],
+ "threejs-geometry":["\"InstancedMesh\"|массовые объекты","\"mergeGeometries\"|слияние","\"TextGeometry\"|3D-текст"],
+ "threejs-materials":["\"MeshStandardMaterial vs Physical\"|PBR","\"MeshToonMaterial\"|мультяшный","\"alphaTest vs transparent\"|прозрачность"],
+ "threejs-lighting":["\"DirectionalLight shadow\"|тени","\"RectAreaLight\"|площадной свет","\"environment map\"|IBL"],
+ "threejs-textures":["\"colorSpace sRGB\"|цвет","\"anisotropy\"|резкость под углом","\"CanvasTexture\"|из canvas"],
+ "threejs-loaders":["\"GLTFLoader + DRACOLoader\"|сжатые модели","\"RGBELoader\"|HDR","\"LoadingManager\"|прогресс"],
+ "threejs-asset-pipeline":["gltf-transform inspect model.glb|анализ","gltf-transform optimize in.glb out.glb|сжатие","gltf-transform webp|текстуры WebP","gltf-transform meshopt|meshopt"],
+ "threejs-animation":["\"AnimationMixer\"|проигрыватель","\"clipAction.crossFadeTo\"|переход","\"skeleton и кости\"|поза"],
+ "threejs-interaction":["\"Raycaster\"|клик и hover","\"TransformControls\"|гизмо","\"выделение рамкой\"|box select"],
+ "threejs-shaders":["\"ShaderMaterial\"|свой шейдер","\"uniform времени\"|анимация","\"TSL node-материал\"|WebGPU"],
+ "threejs-postprocessing":["\"EffectComposer + UnrealBloomPass\"|свечение","\"OutputPass\"|финальный проход","\"SSAO\"|окклюзия"],
+ "threejs-performance":["\"renderer.info\"|статистика","\"BatchedMesh\"|меньше draw calls","\"снизь pixelRatio\"|fill rate"],
+ "threejs-react-three-fiber":["<Canvas>|корневой компонент","useThree|доступ к рендереру","<OrbitControls/>|drei","<Environment/>|HDR из drei"],
+ ponytail:["\"упрости это\"|минимальное решение","\"без новой зависимости\"|stdlib","/ponytail-debt|что отложено","/ponytail-gain|экономия"],
+ "mattpocock-skills":["/wizard|интерактивный bash-мастер","/writing-for-agents|писать скиллы и CLAUDE.md","/chief-of-staff|разбор дел и приоритетов","/loop-me|автоповтор задачи","/claude-handoff|передать сессию","/setup-ts-deep-modules|структура TS-модулей","/migrate-to-shoehorn|тесты на shoehorn","/scaffold-exercises|заготовки упражнений","/writing-shape · /writing-beats · /writing-fragments|структура и куски текста"],
+ "grill-me":["\"grill me\"|словами","\"проверь мой план\"|стресс-тест"],
+ "security-audit":["\"найди уязвимости в auth\"|фокус","\"проверь SQL и XSS\"|классы","\"ревью секретов и ключей\"|утечки","\"отчёт для пентеста\"|формат"],
+ humanizer:["\"убери тире\"|стиль","\"сделай как я пишу\"|голос автора","\"перепиши без клише\"|канцелярит","\"проверь письмо\"|ревью"],
+ "writing-guidelines":["\"голос бренда\"|тон","\"проверь README\"|документ","\"заголовки и структура\"|читаемость"],
+ "claude-mem":["\"что мы делали в прошлый раз\"|поиск по памяти","\"запомни решение\"|наблюдение","http://127.0.0.1:37738|веб-интерфейс воркера"],
+ "context-mode":["ctx_batch_execute|несколько команд за раз","ctx_index|индексировать файл","ctx_fetch_and_index|страница в индекс","\"/ctx-stats\"|статистика"],
+ "agent-browser":["agent-browser type @e3 \"text\"|ввод","agent-browser press Enter|клавиша","agent-browser scroll down|прокрутка","agent-browser get text @e1|читать","agent-browser close|закрыть"],
+ "ego-browser":["ego-browser skill|гайд","ego-browser nodejs|скрипты"],
+ "deploy-to-vercel":["vercel --prod|прод","vercel|превью","vercel ls|список деплоев","vercel logs|логи"],
+ "vercel-cli-with-tokens":["vercel env add NAME|переменная","vercel env pull|скачать .env","vercel link --yes|привязать проект","vercel --token $VERCEL_TOKEN|без логина"],
+ "vercel-optimize":["\"разбери топ медленных функций\"|функции","\"кэш и ISR\"|кэширование","\"размер билда\"|сборка"],
+ "vercel-react-best-practices":["\"waterfall запросов\"|данные","\"динамический import\"|бандл","\"Server Components\"|граница клиента"],
+ "vercel-composition-patterns":["\"замени boolean-пропсы\"|варианты","\"compound component для Tabs\"|пример","\"React 19 use()\"|API"],
+ "vercel-react-view-transitions":["\"shared element между страницами\"|переход","\"анимация списка\"|enter/exit","\"Next.js + ViewTransition\"|роутинг"],
+ "vercel-react-native-skills":["\"FlashList вместо FlatList\"|списки","\"Reanimated\"|анимации","\"Expo Router\"|навигация"],
+};
+
+// ───────── репозитории
+const GH = {impeccable:"pbakaus/impeccable",hallmark:"Nutlope/hallmark","frontend-design":"Ilm-Alan/frontend-design",unslop:"heydamir/unslop",
+  "interface-design":"Dammyjay93/interface-design",antialgorithm:"mankidev/antialgorithm",archify:"tt-a1i/archify","archify-pr":"tt-a1i/archify",
+  OpenMontage:"calesthio/OpenMontage","ghost-editor":"kurbaitaev/ghost-editor","zernio-publish":"kurbaitaev/ghost-editor",shorts:"AgriciDaniel/claude-shorts",
+  "ffmpeg-skill":"kajisho5/ffmpeg-skill",ponytail:"DietrichGebert/ponytail","mattpocock-skills":"mattpocock/skills","grill-me":"mattpocock/skills",grilling:"mattpocock/skills",
+  "security-audit":"cloudflare/security-audit-skill",humanizer:"blader/humanizer","claude-mem":"thedotmack/claude-mem","context-mode":"mksglu/context-mode",
+  "agent-browser":"vercel-labs/agent-browser","ego-browser":"citrolabs/ego-lite","awwwards-mcp":"INSANE0777/Awwwards-mcp"};
+const repo = s=>s.gh||GH[s.id]||(s.c==="motion"?"iart-ai/motion-skills":s.c==="youtube"?"Jakeschincariol/youtube-agent-skill":
+  s.c==="vercel"||s.id==="web-design-guidelines"||s.id==="writing-guidelines"?"vercel-labs/agent-skills":s.c==="three"?"CloudAI-X/threejs-skills":null);
+const ghIcon = r=>r?`<a class="ghi" href="https://github.com/${r}" target="_blank" rel="noopener" title="github.com/${r}" aria-label="GitHub: ${r}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>`:"";
+
+// ───────── ENGLISH TEXTS: id -> {d,best,warn,c}. c: string = description only; [cmd,desc] = translated trigger phrase.
+// New cards may carry their own  en:{d,best,warn,cmd:[[cmd,desc],...]}  field instead of an entry here.
+const EN = {"impeccable":{"d":"A design director in one skill: creates, redesigns, critiques and polishes frontends (sites, landing pages, dashboards, components, iOS/Android screens, design systems).","best":"When you need a high-end interface or a deep review of an existing one. Start with /impeccable init in your project.","c":["build PRODUCT.md: product, audience, tone (alias: teach)","plan UX/UI before coding","UX review with heuristic scoring","accessibility, performance, responsiveness","final polish before release","extract tokens and components","make bolder / tone it down","strip what is unnecessary","errors, i18n, edge cases","first run and empty states","meaningful animation","color / typography / grid and rhythm","personality / go beyond the brief","UX copy and error messages","adapt to devices / UI performance"]},"hallmark":{"d":"Designs new sites and pages so they look human-made rather than generated.","best":"New landing pages, promo pages, portfolios. Leaves an existing design alone unless told explicitly.","c":["design and build a new page","redesign an existing page (only on explicit request)","a new page from scratch",["\"Hallmark, make a portfolio\"","invoke by name"]]},"frontend-design":{"d":"Builds a frontend with a deliberate visual direction: palette, type, structure, texture. Requires real copy instead of fake demo data.","best":"Fast UI with character when you don't need the full impeccable cycle.","c":[["(auto)","fires on \"build / restyle a frontend\""],["\"build a page with character\"","new UI with a visual direction"],["\"restyle this component\"","restyle an existing one"],["\"no demo data\"","real strings instead of lorem ipsum"]]},"unslop":{"d":"Plugin (heydamir): turns a \"vibe-coded\" AI interface into a design with its own character. Finds the direction in the product itself, then fixes spacing, color, icons, contrast.","best":"When the interface already works but looks like a typical AI template (gradients, identical cards, emoji icons).","c":["run the current UI through de-slop",["\"looks like an AI template, fix it\"","same, in words"],["spacing · color · icons · copy","what it fixes"],["fonts · grid · details · motion","what it fixes"]]},"interface-design":{"d":"Craft-first design of product interfaces: dashboards, admin panels, SaaS, settings, data tables. Tokens, states, hierarchy. (installed in the project's .agents)","best":"Working tools and panels, not marketing.","c":[["(auto)","design, review, refine product UI"],["\"design a dashboard / admin panel\"","a new product screen"],["\"audit this screen\"","interface review"],["\"refine the settings page\"","finishing touches"]]},"antialgorithm":{"d":"Breaks the \"safe average\" pick AI reaches for first. For open creative choices: ideas, names, style, color, composition, slogans.","best":"Naming, concepts, visual direction, headlines. Not for code, READMEs or commits.","c":[["(auto)","when a creative choice is left to the agent"],["\"be bolder / not generic\"","explicit call"],["\"come up with a name\"","naming"],["\"suggest a style and palette\"","visual direction"],["\"game mechanic ideas\"","game design"]]},"web-design-guidelines":{"d":"Reviews UI code against the Web Interface Guidelines (Vercel): accessibility, UX, best practices.","best":"Final check before release, frontend code review.","c":["interface check","accessibility audit","UX audit","check against the guidelines"]},"archify":{"d":"Validated diagrams (architecture, sequence, data-flow, ERD, state, timeline, waterfall) as interactive HTML with dark/light themes and SVG/PNG/WebM export. Can build from repository code.","best":"Explain a system, onboard into unfamiliar code, documentation, DB schemas, Mermaid → polished HTML.","c":["environment check","guide","demo diagram","analysis of architecture, coupling, refactor scope","build and validate the final HTML","an explanatory story diagram"]},"archify-pr":{"d":"Visual walkthroughs of branches, diffs and PRs/MRs: architecture, flow and ERD changes as review diagrams.","best":"Reviewing big PRs that change architecture or the data schema. Requires archify.","c":[["\"explain this PR\"","walkthrough of the changes"],["(suggestion)","gently offers diagrams for large PRs"],["\"explain the changes in this branch\"","diff walkthrough of the current branch"],["\"review MR / PR #123\"","GitHub PR or GitLab MR"]]},"OpenMontage":{"d":"An agentic video studio (repo ~/src/OpenMontage): YAML pipelines assemble video from a script, voiceover (piper-tts), Remotion compositions and HyperFrames.","best":"Fully generated video \"from idea to MP4\". Open the project folder in Claude Code — it has its own CLAUDE.md/AGENTS.md.","warn":"Needs API keys in ~/src/OpenMontage/.env","c":["animated explainer","talking head / avatar","clip cutting / podcast repackaging","documentary edit / cinematic style","screen demo / dubbing","character animation / hybrid","demo render"]},"ghost-editor":{"d":"AI video editor: turns a raw phone take into a finished vertical 1080×1920 reel — best takes, pause trimming, word-timed captions kept off the face, motion scenes, SFX and verified B-roll.","best":"A talking head for Reels / TikTok / Shorts in one pass.","warn":"Requires GEMINI_API_KEY (ELEVENLABS optional)","c":[["\"edit this\" / \"make a reel\"","full edit"],"repeat a reference's style","captions / pause trimming",["21 styles (recipes/)","clean-os, hologram-hud, swiss-grid, whiteboard, paper-collage, news-package, kinetic-doc…"],"environment check"]},"zernio-publish":{"d":"Publish, schedule and save as draft finished videos to Instagram, TikTok, YouTube Shorts via Zernio (ships with ghost-editor).","best":"Right after editing. Exporting alone does not start publishing.","c":[["\"post it\" · \"publish\"","publish now"],["\"schedule for tomorrow\"","scheduled post"],["\"save as draft\"","save as a draft"]]},"shorts":{"d":"Long video → viral short clips. faster-whisper on GPU transcribes, Claude scores segments, you choose, Remotion renders animated captions (Bold / Bounce / Clean), FFmpeg exports per platform.","best":"Podcasts, streams, lectures → a batch of shorts.","c":[["/shorts <video>","interactive pipeline"],["caption styles","Bold · Bounce · Clean"],["export","YouTube Shorts · TikTok · Instagram Reels"]]},"ffmpeg-skill":{"d":"Local video/audio editing with FFmpeg: cut, join, reframe, speed, captions, overlays, silence removal, sync, loudness (LUFS), HDR→SDR, platform exports. No cloud.","best":"Any work with mp4/mov/wav/m4a — even if the user didn't say \"editing\".","c":["94 capabilities, environment check","basic editing","captions and overlays","audio","export and platform check"]},"animation-principles":{"d":"The foundation: how things should move. Timing, easing, overshoot, stagger, durations, beat sync. Independent of technology.","best":"When an animation \"works but feels cheap\".","c":[["\"animation feels stiff / floaty\"","motion diagnosis"],["\"pick an easing\"","curves and durations"],["\"motion looks robotic\"","timing breakdown"],["\"how do I use the Graph Editor\"","curves in After Effects"],["\"add a stagger\"","group entrance delays"]]},"motion-art-direction":{"d":"Art direction for motion video: motion language, tone, energy, rhythm, hierarchy, restraint, consistency between shots.","best":"Before starting any motion project — a level above specific techniques.","c":[["\"define a motion language\"","brief → motion rules"],["\"do art direction for a video\"","creative direction"],["\"set the tone and pacing\"","energy and rhythm"],["\"the shots don't match\"","consistency between scenes"]]},"remotion-video":{"d":"Video in React via Remotion: compositions, useCurrentFrame / interpolate / spring, audio sync, MP4/GIF rendering through the CLI or @remotion/renderer.","best":"Showreels, logo animations, template videos driven by data.","c":[["\"make a video with Remotion\"","composition + render"],["a template per record","batch data-driven render"],["\"render MP4/GIF from code\"","CLI / @remotion/renderer"],["\"animate with spring / interpolate\"","animation primitives"],["\"sync with the audio\"","motion to sound"]]},"javascript-animation":{"d":"Animation where every frame is drawn in code on a canvas — no assets. One self-contained HTML file, deterministic and seekable.","best":"Zero-asset animations, a hand-drawn look, short animated films.","c":[["\"draw an animation in code\"","canvas animation"],["\"animated story from photos\"","picture book / story"],["\"animation with no assets\"","everything drawn in code"],["\"hand-drawn video\"","hand-drawn style"]]},"animated-infographic":{"d":"Animated infographics: hierarchy, sequenced reveal, icons, key-number counters, connectors.","best":"Explain a process or a set of facts visually.","c":[["\"animated infographic\"","layout + sequential animation"],["\"infographic video\"","export as a clip"],["\"reveal blocks one by one\"","sequenced reveal"],["\"counter for the key number\"","animated figures"]]},"chart-animation":{"d":"Data viz in motion: bar chart race, CSV → video, counters, rankings over time, batch-rendering one template across many datasets.","best":"Statistics for social media and YouTube.","c":["ranking race",["\"CSV to video\"","data → clip"],["\"motion graphic from percentages\"","statistics in motion"],["\"one template, many datasets\"","batch render"]]},"explainer-video":{"d":"A 30–90 s explainer: script → storyboard → scenes → voiceover and caption sync → edit → polish.","best":"Product and educational \"how it works\" videos.","c":[["\"30-second explainer\"","full cycle"],"from an article or text",["\"make a storyboard\"","storyboard stage"],["\"sync voiceover and captions\"","sync stage"]]},"lower-thirds":{"d":"Animated straps and overlays (names, corner bugs, badges, subscribe reminders) with a transparent background: WebM alpha for OBS / ProRes 4444 for Premiere, Resolve, FCP.","best":"Streams and NLE editing.","c":[["\"make a lower third\"","a strap with alpha"],["\"name strap\"","speaker title"],["\"corner bug\" · \"subscribe reminder\"","corner overlays"],"export for OBS / NLE"]},"repo-launch-video":{"d":"A launch video for a project made from its own repository: takes facts from the README/changelog, shows real code and output, renders a 15–30 s MP4 + a GIF for the README.","best":"Open-source releases, version announcements.","c":[["\"launch video for the repo\"","release promo"],["\"release video for v2.0\"","a clip for a version"],["\"GIF for the README\"","short preview"]]},"talking-head-b-roll":{"d":"B-roll motion graphics over a talking head: transcribes with word timings and decides per phrase — speaker, overlay or full-frame graphic; renders MP4 + an alpha layer.","best":"Educational videos and interviews where numbers and steps matter.","c":[["\"add b-roll\"","automatic graphics from speech"],["\"graphics over the talking head\"","overlays by phrase"],["MP4 + alpha layer","export for your own editing"]]},"yt-script":{"d":"A YouTube script from a raw idea: hook options across 21 formulas with scoring (hookscore.py), then a full script with retention beats marked.","best":"Before recording, when you don't have the first 15 seconds yet.","c":["the whole script","hook score: 5 properties, verdict = 60% average + 40% weakest",["\"write a hook\" · \"video opening\"","only the first seconds"],["\"script from an idea\"","full text"]]},"yt-package":{"d":"Title + thumbnail text as one pair, checked for truncation, duplication and vagueness.","best":"Before publishing or when CTR is low.","c":["title and thumbnail ideas",["\"title ideas\" · \"what should I call this\"","titles"],["\"thumbnail text\"","thumbnail text"],["\"my CTR is low\"","packaging review"]]},"yt-seo":{"d":"Description, tags and search-facing text aimed at real queries people type.","best":"When \"nobody is finding the video\".","c":["description and tags","description","tags and search text",["\"nobody finds my video\"","diagnosis"]]},"yt-chapters":{"d":"Chapters (timestamps) from a transcript, validated against YouTube's rules so they actually render.","best":"Long videos.","c":["timestamps","chapters from a transcript",["\"break the video into sections\"","same, in words"]]},"yt-edit":{"d":"An edit decision list from a raw recording's transcript: dead air, filler words, retakes, with timecodes.","best":"\"I rambled\" — tighten the recording.","c":["list of cuts","dead air","tighten the recording",["\"I rambled\"","fillers and retakes"]]},"yt-shorts":{"d":"Finds self-contained moments in a long video for Shorts and writes them.","best":"Repurposing content.","c":["Shorts candidates","clipping","repackaging",["\"what should I clip?\"","picking moments"]]},"yt-retention":{"d":"Reads a YouTube Studio retention export, finds where viewers leave and what to change.","best":"Poor retention, pacing problems.","c":["CSV/chart analysis",["\"why do people stop watching\"","drop-off points"],["\"retention is bad\"","what to change"]]},"yt-audit":{"d":"A whole-channel audit: packaging, consistency, the first 15 seconds, fix priorities.","best":"\"Why isn't my channel growing\".","c":["channel audit","full audit",["\"why isn't my channel growing\"","diagnosis"],"review of videos"]},"yt-viral":{"d":"What works in a niche: ranks videos by how far they beat their own channel and names the formula.","best":"Competitor analysis, a swipe file.","c":["niche research",["\"what's working right now\"","trends"],["\"find viral videos in my niche\"","ranking by outperformance"]]},"yt-plan":{"d":"A content plan for a week or a month sized to the creator's real capacity.","best":"\"I don't know what to film next\".","c":["calendar","weekly plan",["\"content calendar for the month\"","monthly plan"],["\"what should I post\"","ideas at your pace"]]},"yt-comment":{"d":"Draft replies to comments in the creator's voice, triaged by which are worth answering.","best":"Community management.","c":["replies","reply drafts",["\"go through the comments\"","triage: what to answer"],["\"someone asked X\"","reply to a specific one"]]},"threejs-fundamentals":{"d":"Scene, cameras, renderer, tone mapping, animation loop, object hierarchy, math, cleanup. WebGL and WebGPU/TSL.","best":"The start of any 3D project.","c":[["(auto)","picked up by the request topic"],["\"create a 3D scene\"","trigger"],["\"set up the camera and renderer\"","trigger"],["\"memory leak in the scene\"","trigger"]]},"threejs-geometry":{"d":"Built-in shapes, 3D text, vertex buffers, merging, instancing, batching, points and lines.","best":"Custom meshes and mass objects.","c":[["(auto)","picked up by the request topic"],["\"3D text\"","trigger"],["\"thousands of identical objects\"","trigger"],["\"point cloud\"","trigger"]]},"threejs-materials":{"d":"Materials: unlit, PBR, toon, points/lines, blending, stencil, TSL node materials.","best":"How surfaces look.","c":[["(auto)","picked up by the request topic"],["\"which material should I choose\"","trigger"],["\"toon shading\"","trigger"],["\"transparency breaks\"","trigger"]]},"threejs-lighting":{"d":"Lights in physical units, shadows, HDR environment, light probes.","best":"Light, shadows, IBL.","c":[["(auto)","picked up by the request topic"],["\"set up the lighting\"","trigger"],"trigger",["\"HDR environment\"","trigger"]]},"threejs-textures":{"d":"Image loading, color space, UVs, KTX2/HDR, render targets, texture memory.","best":"Everything about images on materials.","c":[["(auto)","picked up by the request topic"],["\"texture looks washed out\"","trigger"],["\"set up UVs\"","trigger"],"trigger"]},"threejs-loaders":{"d":"glTF + Draco/meshopt/KTX2, HDR/EXR, progress, cache, cloning, dispose.","best":"Loading models and environments.","c":[["(auto)","picked up by the request topic"],["\"load a glTF\"","trigger"],["\"loading progress\"","trigger"],["\"clone a model\"","trigger"]]},"threejs-asset-pipeline":{"d":"gltf-transform: inspect/validate/optimize, Draco, meshopt, quantization, WebP/AVIF, gltfjsx.","best":"Compressing models before loading.","c":[["(auto)","picked up by the request topic"],"model analysis","compression","model → JSX"]},"threejs-animation":{"d":"Keyframe, skeletal and morph-target animation, clip mixing and crossfade.","best":"Bring models to life.","c":[["(auto)","picked up by the request topic"],["\"play a glTF animation\"","trigger"],["\"crossfade between clips\"","trigger"],"trigger"]},"threejs-interaction":{"d":"Raycasting, OrbitControls, gizmos, drag, hover, box selection.","best":"Scene interactivity.","c":[["(auto)","picked up by the request topic"],["\"click on a 3D object\"","trigger"],"trigger",["\"drag in the scene\"","trigger"]]},"threejs-shaders":{"d":"GLSL vertex/fragment, uniforms, shader chunks, extending materials, porting to TSL.","best":"Custom effects.","c":[["(auto)","picked up by the request topic"],["\"write a shader\"","trigger"],"trigger",["\"port it to TSL\"","trigger"]]},"threejs-postprocessing":{"d":"Composer, bloom, DoF, AO, color grading, the WebGPU node pipeline.","best":"Post effects.","c":[["(auto)","picked up by the request topic"],["\"add bloom\"","trigger"],["\"depth of field\"","trigger"],["\"custom screen effect\"","trigger"]]},"threejs-performance":{"d":"Render stats, draw calls, LOD, fill rate, GPU compute for particles.","best":"The scene is slow.","c":[["(auto)","picked up by the request topic"],["\"the scene lags\"","trigger"],["\"too many draw calls\"","trigger"],["\"LOD for models\"","trigger"]]},"threejs-react-three-fiber":{"d":"React Three Fiber + drei: the scene as JSX, hooks, events, adaptive performance.","best":"3D inside React.","c":[["(auto)","picked up by the request topic"],["\"3D in React\"","trigger"],"trigger",["\"drei helpers\"","trigger"]]},"ponytail":{"d":"\"Lazy senior\": the simplest, shortest solution that actually works. YAGNI, stdlib first, no needless abstractions, an answer you can read in one pass.","best":"Everyday coding when you want a minimal diff without over-engineering.","c":["mode for any coding task","review a change: logic, security, load, tests, extra lines","audit the whole repo: bugs, holes, slow spots, what to delete","registry of deferred shortcut: comments","task → worktree → code → tests → PR → up to 10 review rounds","measured savings (code, cost, speed)","reference for levels and commands","strictness level","turn the mode off"]},"mattpocock-skills":{"d":"Matt Pocock's engineering skill set: grilling, specs and tickets, TDD, code review, domain modeling, architecture.","best":"A structured process: idea → grilling → spec → tickets → TDD → review.","c":["router: which skill fits","hard interview about a plan (+ ADR and glossary)","conversation → spec → tickets in a tracker","implement from a spec/tickets","red-green-refactor","diagnosis loop for hard bugs","review from a fixed point: standards + correctness","deep modules, an HTML architecture report","GLOSSARY.md and ADRs","a throwaway prototype / research from primary sources","big work via tickets / issue triage","PR text / retro / session handoff","learning / re-pitch / questionnaire","hooks against dangerous git commands / Husky","one-time repo setup"]},"grill-me":{"d":"A relentless interview about a plan or design until every decision is justified. Has a twin, grilling — the same approach for any idea or decision.","best":"Before work starts, when a plan seems ready but is untested.","c":["grill the plan","stress-test an idea"]},"security-audit":{"d":"Cloudflare: security guidance and vulnerability hunting in codebases, APIs, services, CLIs, libraries. Focused review, a review of one diff/PR (including in CI) or a full audit/pen test with a report.","best":"Before a release, on PRs touching auth/input, periodic audits.","c":[["\"security review this PR\"","review of a change"],["\"full audit / pen test\"","comprehensive report"],["a security question","consultation"]]},"humanizer":{"d":"Rewrites AI-sounding text so it reads like the author without changing the meaning. Removes \"not X but Y\", triads, grand claims, dashes, bureaucratese, bold labels.","best":"Posts, emails, descriptions, scripts — anything a person will read.","c":["rewrite",["\"check for AI tells\"","text review"],["\"remove the AI tone from this post\"","edit without changing meaning"]]},"writing-guidelines":{"d":"Reviews docs and prose against the Writing Guidelines (Vercel): voice, tone, style.","best":"Documentation, reference pages.","c":["text audit","style","voice and tone"]},"claude-mem":{"d":"Persistent memory between sessions: the next session starts where the last one ended. A local worker + observation DB, search, timelines, reports.","best":"Long projects you return to many times.","warn":"Finish setup: http://127.0.0.1:37738/?setup=1","c":["memory search: search → timeline → get_observations","plan → execution by subagents → full cycle","HANDOFF.md for a new session","read the codebase / tree-sitter AST search","project history","\"brains\" from observations","feature and duplicate map","watch PRs / branch standup","backups / cloud sync","how it works / modes"]},"context-mode":{"d":"Saves the context window: sandboxed code execution, FTS5 search over output instead of dumping it into context, session continuity. Local and free.","best":"Long sessions with big logs, tests, command output.","c":["how much context was saved","installation check","update","MCP: run code / search output","summary of the previous session","clear the index"]},"agent-browser":{"d":"A browser-automation CLI for agents (Vercel Labs, v0.45) with built-in Chrome: open, click, fill, screenshot, accessibility snapshot.","best":"E2E checks of your own pages, data collection, visual UI checks.","c":["open a page","element tree with @e1… refs","interaction","screenshot","install Chrome"]},"ego-browser":{"d":"A skill for ego lite — a Chromium browser for people and agents where the agent works in your logged-in sessions.","best":"Tasks on sites that need your login (dashboards, social networks).","warn":"Requires the ego lite app (lite.ego.app) — not installed yet","c":["print the current guide (run before tasks)","drive a page through node scripts","update ego lite"]},"deploy-to-vercel":{"d":"Deploys apps and sites to Vercel, preview deployments, hands you the link.","best":"Ship a site quickly.","c":[["\"deploy and give me the link\"","production / preview"],"production","preview deployment"]},"vercel-cli-with-tokens":{"d":"The Vercel CLI via tokens with no interactive login: projects, env variables, deploys.","best":"CI and automation.","c":["setup",["\"deploy to vercel\" (with a token)","deploy without login"],"variable for the CLI"]},"vercel-optimize":{"d":"Cost and speed optimization of deployed projects from real Vercel metrics: cache, functions, builds, Core Web Vitals.","best":"Next.js / SvelteKit / Nuxt in production.","c":[["\"cut my Vercel bill\"","ranked recommendations"],["\"my Vercel site is slow\"","performance"],["\"improve Core Web Vitals\"","page metrics"]]},"vercel-react-best-practices":{"d":"React/Next.js performance guidelines from Vercel: data fetching, bundle, rendering.","best":"Any React/Next code.","c":[["(auto)","when writing/reviewing React code"],["\"optimize this React component\"","extra renders, memoization"],["\"shrink the bundle\"","JS size"],["\"speed up data loading\"","request waterfalls"]]},"vercel-composition-patterns":{"d":"Scalable React composition patterns: compound components, render props, contexts, React 19 APIs.","best":"Component libraries.","c":[["(auto)","refactoring components with piles of boolean props"],"compound components","API patterns"]},"vercel-react-view-transitions":{"d":"The View Transition API in React: page transitions, shared elements, enter/exit, Next.js.","best":"Native-feeling transitions.","c":[["(auto)","route and list animations"],"transition component","transition type","CSS pseudo-elements"]},"vercel-react-native-skills":{"d":"React Native and Expo best practices: lists, animations, native modules, performance.","best":"Mobile apps.","c":[["(auto)","mobile development"],["\"optimize the list\"","FlatList performance"],["\"animation in Expo\"","native animations"],["\"native module\"","integration"]]},"impeccable-finish-reviewer":{"d":"A reviewer agent for a finished Impeccable build: checks the result against the direction contract, the approved comp and the quality bar, and returns an ordered list of material fixes. Writes nothing itself.","best":"The final check before handing over a page or app.","c":["run manually via the Agent tool",["(auto)","called by impeccable at the end of a large build"]]},"impeccable-documenter":{"d":"Records DESIGN.md and its sidecar from a finished build: derives the design system from what actually shipped, not from intentions.","best":"When a site is done and you need its design system written down.","c":["run manually",["(auto)","called after impeccable finishes"]]},"impeccable-asset-producer":{"d":"Produces clean reusable raster assets from approved Impeccable references without changing the design direction.","best":"Illustrations, backgrounds and textures in the style of an approved comp.","c":["run manually",["(auto)","called when a comp needs images and textures"]]},"impeccable-motion-reviewer":{"d":"A motion reviewer: examines captured motion for continuity, timing, craft and reduced-motion behavior. Read-only, fixes cite their evidence.","best":"Checking animations before release.","c":["run manually",["(auto)","called after animate / overdrive"]]},"impeccable-manual-edit-applier":{"d":"Applies batches of manual text edits (live copy-edit) from Impeccable to the source and returns the canonical result.","best":"When you edit copy right on the page in live mode.","c":["run manually",["(auto)","called by impeccable's live mode"]]},"built-in-agents":{"d":"Claude Code's built-in subagents. Launched through the Agent tool, each with its own toolset and its own context.","best":"Broad repo search, planning and parallel research without cluttering the main context.","c":["fast read-only search across many files","architect: implementation plan, critical files","multi-step tasks and search","questions about Claude Code, the SDK, the API","read a public page by URL","status line setup","the default general-purpose agent","fork yourself with full context"]},"claude-code-commands":{"d":"Claude Code's built-in skills and commands: review, simplification, security, scheduling, settings, running the app.","best":"Daily: checking changes before a commit and automating routine.","c":["review a diff: low · medium · high · xhigh · max · ultra","apply the findings","PR comments","shorten and de-duplicate changed code","security review of a branch","create CLAUDE.md","repeat on an interval or self-paced","cloud tasks on cron","hooks, permissions, env in settings.json","allowlist from call history","run the app and see the result","PR, review and follow-through to merge","switch the model","reference for the Claude API and SDK","your own keyboard shortcuts"]},"anthropic-skills":{"d":"Anthropic skills for documents and research: Word, PowerPoint, Excel, PDF, Google Workspace, deep research, skill creation.","best":"Office files and research when the result must be a document.","c":["Word documents and templates","PowerPoint presentations","spreadsheets, csv, tsv","read, merge, split, fill PDFs","editable Claude Docs documents","Google Docs, Sheets, Slides","research across many sources","create and test a skill","work via Claude in Chrome","drive apps on the PC","morning brief"]},"RTK":{"d":"Rust Token Killer: a CLI proxy that compresses command output by up to 90%. A hook rewrites Bash calls automatically, e.g. git status into rtk git status.","best":"Long sessions with large git, npm and test output.","warn":"The hook is registered in E:\\AI-OperatingFolder\\claude\\settings.json (old profile)","c":["summary of tokens saved","command history with savings","what was missed in Claude Code history","run without the filter (for debugging)","installation check","auto-rewrite via a PreToolUse hook"]},"awwwards-mcp":{"d":"An MCP server with Awwwards inspiration: screenshots, motion and scene data from top sites for agents. Installed in node_modules (v1.23).","best":"References and visual direction before designing a site.","warn":"Check separately that it is connected to Claude Code as an MCP (claude mcp list)","c":["start the MCP server","build the index","data check","build a project from references","environment diagnostics"]},"claude-in-chrome":{"d":"A Chrome extension: Claude drives your browser. Clicks, forms, screenshots, console, network, GIF recording.","best":"Checking your own pages, sign-ups, data collection, recording demos.","c":["list available tabs (session start)","open and close a tab","go to a URL","element tree / page text","find an element by description","click, type, screenshot, scroll","fill a form field","run JS on the page","console logs with a pattern filter","network requests","record a GIF of actions","window size for responsive checks","file uploads"]},"claude-artifacts":{"d":"Publishing pages as Claude artifacts: a private link, versions, comments, a per-page database.","best":"Share a finished page by link, for example this catalog.","c":["rules for pages, design, diagrams","publish the whole HTML","targeted edit of a published version","publish files from disk","list and status","read the current HTML","artifact database","comments","delete (only on request)"]},"claude-docs":{"d":"Claude Docs and Platform docs: living documents and the official Anthropic API documentation.","best":"Documents for a team and fact-checking about the Claude API.","c":["create and edit a document","read and find","docs rules by topic","export a document","search the API docs","a documentation page","documentation structure","an API endpoint description"]},"VoiceStudio":{"d":"A local voice-over app (Electron) with models in E:\\AI-OperatingFolder\\VoiceStudio. Needed for video voice tracks.","best":"Voice-overs for videos without the cloud.","c":["the app","local voice models","voice-over projects","voice-over in OpenMontage pipelines"]},"grilling":{"d":"The same interrogation as grill-me, but for any idea or decision, not only an implementation plan.","best":"Decisions where a mistake is costly.","c":["stress-test an idea","explicit call",["\"walk through the weak spots\"","review of assumptions"],["\"what did I miss\"","finding holes in a decision"]]},"libupdate":{"d":"Updates this library: finds new skills, plugins, agents and MCP tools and creates cards for them in the right category.","best":"After installing any skill, plugin or tool: one command and the catalog is current again.","c":["check for new items and add cards to skills.html",["\"update the library\"","same, in words"],["\"check for new plugins\"","report only what appeared"],"scanner: JSON of new items","integrity check of skills.html"]}};
+const EXTRA_EN = {
+ impeccable:["/impeccable craft|build from scratch from a plan","/impeccable live|edit the page in live mode","/impeccable document|write DESIGN.md","/impeccable pin <cmd>|pin a command as a standalone one","\"make a landing page\"|no command, by topic","\"review the page design\"|critique of an existing one","\"make a mobile version\"|adaptation","\"improve the typography\"|fonts and rhythm","\"add loading and error states\"|edge cases"],
+ hallmark:["\"make a studio site\"|studio, agency","\"product page with pricing\"|product landing","\"portfolio\"|portfolio","\"one-page site\"|short page","\"pick a style and build it\"|direction included"],
+ "frontend-design":["\"retro / brutalist / editorial\"|set the style","\"build a header and footer\"|page parts","\"pick a palette and fonts\"|visual system","\"add tactility and texture\"|textures"],
+ unslop:["\"remove gradients and emoji icons\"|typical AI look","\"fix spacing and the grid\"|rhythm","\"pick proper fonts\"|typography","\"improve contrast\"|legibility","\"bring the cards to life\"|identical blocks"],
+ "interface-design":["\"build a data table\"|dense interfaces","\"states: empty, loading, error\"|screen completeness","\"tokens and spacing\"|design tokens","\"sidebar and navigation\"|app shell"],
+ antialgorithm:["\"give me an unusual option\"|escape the template","\"3 unexpected directions\"|options","\"come up with a slogan\"|copy","\"a different poster composition\"|layout"],
+ "web-design-guidelines":["\"check forms and focus\"|input and accessibility","\"contrast and sizes\"|legibility","\"keyboard and aria\"|navigation","\"report on src/App.tsx\"|review of a specific file"],
+ archify:["node archify.mjs --help|all modes","\"draw an ERD of my DB\"|data schema","\"sequence diagram of a request\"|interactions","\"state diagram\"|lifecycle","\"export to SVG / PNG / WebM\"|export","\"project timeline\"|chronology"],
+ "archify-pr":["\"diagram of the PR's changes\"|visual diff","\"what changed in the DB schema\"|ERD changes","\"flow before and after\"|comparison"],
+ OpenMontage:["pipeline: music-video|a clip set to music","pipeline: product-ad|an advert","pipeline: tutorial|a tutorial video","\"make a video from the script\"|launch in words","\"add piper voice-over\"|voice","\"render with Remotion\"|composition"],
+ "ghost-editor":["\"use the whiteboard style\"|pick a recipe","\"add SFX\"|sounds","\"move captions off the face\"|captions off the face","\"cut the repeated takes\"|best take","\"vertical 1080x1920\"|Reels format"],
+ "zernio-publish":["\"post to TikTok\"|one platform","\"post everywhere\"|three platforms","\"schedule for Friday 18:00\"|scheduled post","\"draft with a caption\"|no publishing"],
+ shorts:["\"find the 5 best moments\"|candidates","\"Bold style\"|captions","\"make vertical clips\"|9:16","\"export for TikTok\"|preset"],
+ "ffmpeg-skill":["\"cut 00:30–01:10\"|cutting","\"join two files\"|join","\"make it vertical 9:16\"|reframe","\"speed up 1.5x\"|speed","\"remove silence\"|silence","\"normalize loudness to -14 LUFS\"|loudness","\"HDR to SDR\"|color","\"burn in the captions\"|captions"],
+ "animation-principles":["\"pick a duration\"|timing","\"add overshoot\"|springiness","\"make a cascade\"|stagger","\"motion to the beat\"|music"],
+ "motion-art-direction":["\"describe the character of the motion\"|motion language","\"a unified transition style\"|consistency","\"what to remove from the shot\"|restraint"],
+ "remotion-video":["npx remotion studio|preview","npx remotion render|render MP4","npx remotion still|PNG frame","\"make a scene with titles\"|composition","\"GIF for the README\"|GIF output"],
+ "javascript-animation":["\"seekable canvas\"|frame scrubbing","\"MP4 from canvas\"|render","\"hand-drawn font\"|hand-drawn style","\"synthesize music in code\"|together with soundtrack"],
+ "animated-infographic":["\"icons and connectors\"|process diagram","\"vertical format\"|for social media","\"counter from 0 to 5000\"|numbers"],
+ "chart-animation":["\"line chart over time\"|trends","\"top-10 ranking\"|race","\"label the key moments\"|annotations"],
+ "explainer-video":["\"90-second explainer\"|longer","\"write the script and voice-over\"|text","\"add captions\"|watching without sound"],
+ "lower-thirds":["\"news-style strap\"|broadcast","\"subscribe badge\"|CTA","\"song titles\"|music","\"ProRes 4444 for Premiere\"|NLE"],
+ "repo-launch-video":["\"15-second teaser\"|short","\"show the real CLI output\"|demo","\"build it from the CHANGELOG\"|release"],
+ "talking-head-b-roll":["\"full-frame graphic on the numbers\"|facts","\"overlay on keywords\"|words","\"alpha layer for my editing\"|export"],
+ "yt-script":["\"21 hook formulas\"|options","\"an 8-minute script\"|long","\"mark the retention beats\"|markup","\"rewrite the intro\"|edit"],
+ "yt-package":["\"5 titles with a thesis\"|options","\"check truncation on mobile\"|length","\"don't repeat the title on the thumbnail\"|pair","\"compare two options\"|A/B"],
+ "yt-seo":["\"description with the keyword in the first 2 lines\"|SEO","\"tags by queries\"|keywords","\"pinned comment\"|CTA","\"hashtags\"|3 of them"],
+ "yt-chapters":["\"check the chapters against the rules\"|validation","\"at least 3 chapters from 00:00\"|requirements","\"short names\"|readability"],
+ "yt-edit":["\"list of cuts with timecodes\"|EDL","\"find the retakes\"|retakes","\"mark the filler words\"|filler","\"cut it to 8 minutes\"|target length"],
+ "yt-shorts":["\"find 10 moments\"|selection","\"self-contained clips\"|no context needed","\"a hook for each clip\"|opening","\"caption and title\"|texts"],
+ "yt-retention":["\"why the drop at 0:30\"|breakdown","\"compare two videos\"|A/B","\"what to change in the intro\"|recommendations","\"CSV from Studio\"|input"],
+ "yt-audit":["\"audit the first 15 seconds\"|intro","\"what to fix first\"|priorities","\"packaging of the last 10 videos\"|review"],
+ "yt-viral":["\"outliers in my niche\"|outliers","\"name the formula\"|pattern","\"what to repeat without copying\"|ideas"],
+ "yt-plan":["\"a 4-week plan\"|month","\"2 videos a week\"|capacity","\"order of topics\"|queue","\"what to batch-film\"|batch"],
+ "yt-comment":["\"reply short and warm\"|tone","\"skip the spam\"|triage","\"pin the best question\"|engagement"],
+ "threejs-fundamentals":["\"setCreationTime ... PerspectiveCamera\"|camera","\"resize canvas\"|responsive","\"dispose geometries\"|cleanup"],
+ "threejs-geometry":["\"InstancedMesh\"|mass objects","\"mergeGeometries\"|merging","\"TextGeometry\"|3D text"],
+ "threejs-materials":["\"MeshStandardMaterial vs Physical\"|PBR","\"MeshToonMaterial\"|cartoon","\"alphaTest vs transparent\"|transparency"],
+ "threejs-lighting":["\"DirectionalLight shadow\"|shadows","\"RectAreaLight\"|area light","\"environment map\"|IBL"],
+ "threejs-textures":["\"colorSpace sRGB\"|color","\"anisotropy\"|sharpness at an angle","\"CanvasTexture\"|from a canvas"],
+ "threejs-loaders":["\"GLTFLoader + DRACOLoader\"|compressed models","\"RGBELoader\"|HDR","\"LoadingManager\"|progress"],
+ "threejs-asset-pipeline":["gltf-transform inspect model.glb|analysis","gltf-transform optimize in.glb out.glb|compression","gltf-transform webp|WebP textures","gltf-transform meshopt|meshopt"],
+ "threejs-animation":["\"AnimationMixer\"|player","\"clipAction.crossFadeTo\"|transition","\"skeleton and bones\"|pose"],
+ "threejs-interaction":["\"Raycaster\"|click and hover","\"TransformControls\"|gizmo","\"box selection\"|box select"],
+ "threejs-shaders":["\"ShaderMaterial\"|custom shader","\"time uniform\"|animation","\"TSL node material\"|WebGPU"],
+ "threejs-postprocessing":["\"EffectComposer + UnrealBloomPass\"|glow","\"OutputPass\"|final pass","\"SSAO\"|occlusion"],
+ "threejs-performance":["\"renderer.info\"|stats","\"BatchedMesh\"|fewer draw calls","\"lower pixelRatio\"|fill rate"],
+ "threejs-react-three-fiber":["<Canvas>|root component","useThree|access the renderer","<OrbitControls/>|drei","<Environment/>|HDR from drei"],
+ ponytail:["\"simplify this\"|minimal solution","\"no new dependency\"|stdlib","/ponytail-debt|what was deferred","/ponytail-gain|savings"],
+ "mattpocock-skills":["/wizard|interactive bash wizard","/writing-for-agents|write skills and CLAUDE.md","/chief-of-staff|sort out tasks and priorities","/loop-me|auto-repeat a task","/claude-handoff|hand a session over","/setup-ts-deep-modules|TS module structure","/migrate-to-shoehorn|tests on shoehorn","/scaffold-exercises|exercise scaffolds","/writing-shape · /writing-beats · /writing-fragments|structure and pieces of text"],
+ "grill-me":["\"grill me\"|in words","\"check my plan\"|stress test"],
+ "security-audit":["\"find vulnerabilities in auth\"|focus","\"check SQL and XSS\"|classes","\"review secrets and keys\"|leaks","\"pen-test report\"|format"],
+ humanizer:["\"remove the dashes\"|style","\"make it sound like how I write\"|author's voice","\"rewrite without clichés\"|bureaucratese","\"check the email\"|review"],
+ "writing-guidelines":["\"brand voice\"|tone","\"check the README\"|document","\"headings and structure\"|readability"],
+ "claude-mem":["\"what did we do last time\"|memory search","\"remember this decision\"|observation","http://127.0.0.1:37738|worker web UI"],
+ "context-mode":["ctx_batch_execute|several commands at once","ctx_index|index a file","ctx_fetch_and_index|page into the index","\"/ctx-stats\"|statistics"],
+ "agent-browser":["agent-browser type @e3 \"text\"|type","agent-browser press Enter|key","agent-browser scroll down|scroll","agent-browser get text @e1|read","agent-browser close|close"],
+ "ego-browser":["ego-browser skill|guide","ego-browser nodejs|scripts"],
+ "deploy-to-vercel":["vercel --prod|production","vercel|preview","vercel ls|list deployments","vercel logs|logs"],
+ "vercel-cli-with-tokens":["vercel env add NAME|variable","vercel env pull|download .env","vercel link --yes|link a project","vercel --token $VERCEL_TOKEN|no login"],
+ "vercel-optimize":["\"analyze the slowest functions\"|functions","\"cache and ISR\"|caching","\"build size\"|build"],
+ "vercel-react-best-practices":["\"request waterfall\"|data","\"dynamic import\"|bundle","\"Server Components\"|client boundary"],
+ "vercel-composition-patterns":["\"replace the boolean props\"|variants","\"compound component for Tabs\"|example","\"React 19 use()\"|API"],
+ "vercel-react-view-transitions":["\"shared element between pages\"|transition","\"list animation\"|enter/exit","\"Next.js + ViewTransition\"|routing"],
+ "vercel-react-native-skills":["\"FlashList instead of FlatList\"|lists","\"Reanimated\"|animations","\"Expo Router\"|navigation"],
+};
+const WARN_EN = {
+ "context-mode":"The MCP server did not connect in this session (retry in 15 min). /ctx-* commands work after a restart",
+ "claude-mem":"Not enabled in the current profile's enabledPlugins; data lives in claude-mem/. Setup: http://127.0.0.1:37738/?setup=1"};
+
+// слияние дополнительных команд (без дублей) + параллельный английский список команд
+for(const s of S){
+  const have = new Set(s.cmd.map(c=>c[0]));
+  const e0 = EN[s.id]; const exEn = EXTRA_EN[s.id]||[];
+  const cmdEn = e0 ? e0.c.map((x,i)=>Array.isArray(x)?x:[s.cmd[i][0],x]) : [];
+  let j=-1;
+  for(const e of (EXTRA[s.id]||[])){ j++; const i=e.lastIndexOf("|"); const k=e.slice(0,i), v=e.slice(i+1);
+    if(!have.has(k)){ s.cmd.push([k,v]); have.add(k);
+      if(e0){ const t=exEn[j]||e, q=t.lastIndexOf("|"); cmdEn.push([t.slice(0,q),t.slice(q+1)]); } } }
+  if(e0 && !s.en) s.en = {d:e0.d, best:e0.best, warn:e0.warn, cmd:cmdEn};
+}
+// актуальные предупреждения
+const cm = S.find(s=>s.id==="context-mode"); if(cm) cm.warn="MCP-сервер в этой сессии не подключился (повтор через 15 мин). Команды /ctx-* работают после перезапуска";
+const cmem = S.find(s=>s.id==="claude-mem"); if(cmem) cmem.warn="Не включён в enabledPlugins текущего профиля; данные лежат в claude-mem/. Настройка: http://127.0.0.1:37738/?setup=1";
+
+for(const id in WARN_EN){ const s=S.find(x=>x.id===id); if(s&&s.en) s.en.warn=WARN_EN[id]; }
+
+// ───────── КЛЮЧЕВЫЕ СЛОВА (id -> слова для поиска; у новых карточек можно писать поле k прямо в записи)
+const KW = {
+ "impeccable": "дизайн-директор редизайн критика аудит полировка ux ui лендинг дашборд компонент дизайн-система design critique polish audit",
+ "hallmark": "сайт студии лендинг портфолио новая страница не шаблонный дизайн landing portfolio website",
+ "frontend-design": "фронтенд палитра типографика текстура вёрстка стиль direction frontend palette typography",
+ "unslop": "антислоп убрать ии-штампы текст дизайн unslop ai-slop",
+ "interface-design": "интерфейс дашборд админка saas настройки панель dashboard admin product ui",
+ "antialgorithm": "оригинальность не банально идеи названия сюжет механика креатив creative original ideas",
+ "web-design-guidelines": "ревью ui доступность accessibility a11y ux чеклист review guidelines",
+ "archify": "диаграмма архитектура схема sequence erd workflow html архитектурная diagram architecture",
+ "archify-pr": "pull request pr diff ревью ветки merge request визуальный разбор",
+ "OpenMontage": "монтаж видео пайплайн рендер клипы автомонтаж montage pipeline render",
+ "ghost-editor": "reels рилс монтаж говорящая голова субтитры вертикальное видео 1080x1920 captions talking head",
+ "zernio-publish": "публикация постинг расписание instagram tiktok shorts publish schedule",
+ "shorts": "нарезка шортс клипы длинное видео whisper viral clips shorts",
+ "ffmpeg-skill": "ffmpeg конвертация обрезка склейка звук громкость субтитры сжатие cut convert audio compress mp4",
+ "VoiceStudio": "озвучка голос tts piper синтез речи voice speech",
+ "animation-principles": "принципы анимации easing кривые graph editor естественность timing spacing",
+ "motion-art-direction": "арт-дирекшн моушн язык движения темп стиль art direction pacing",
+ "remotion-video": "remotion react видео код рендер mp4 gif useCurrentFrame spring",
+ "javascript-animation": "canvas js анимация без ассетов покадровая рисованная mp4 canvas",
+ "animated-infographic": "инфографика анимированная иконки цифры статистика infographic stats",
+ "chart-animation": "график диаграмма bar chart race csv цифры данные видео data chart",
+ "explainer-video": "объясняющее видео эксплейнер сценарий explainer script",
+ "lower-thirds": "плашки титры нижняя треть оверлей прозрачное webm name strap overlay subscribe",
+ "repo-launch-video": "релиз репозиторий github видео презентация проекта launch release readme",
+ "talking-head-b-roll": "b-roll перебивки говорящая голова графика поверх broll talking head",
+ "yt-script": "сценарий скрипт хук начало ролика идея hook script opening",
+ "yt-package": "заголовок название обложка превью ctr thumbnail title packaging",
+ "yt-seo": "описание теги seo поиск ключевые слова description tags search",
+ "yt-chapters": "главы таймкоды chapters timestamps",
+ "yt-edit": "монтаж вырезать паузы дубли пустоты edl cut filler retakes",
+ "yt-shorts": "шортс нарезка из ролика клипы repurpose shorts clips",
+ "yt-retention": "удержание отток аудитории retention график досмотры pacing",
+ "yt-audit": "аудит канала рост упаковка почему не растёт audit channel growth",
+ "yt-viral": "вирусные тренды ниша что залетает формула viral trends niche outlier",
+ "yt-plan": "контент-план расписание неделя месяц календарь content calendar plan",
+ "yt-comment": "комментарии ответы коммьюнити comments replies community",
+ "threejs-fundamentals": "сцена камера рендерер основы цикл анимации scene camera renderer basics setup",
+ "threejs-geometry": "геометрия форма меш инстансинг текст 3d point cloud geometry mesh instancing",
+ "threejs-materials": "материалы pbr физический toon blending material",
+ "threejs-lighting": "свет тени hdr окружение освещение light shadow environment",
+ "threejs-textures": "текстуры uv cubemap цветовое пространство texture",
+ "threejs-loaders": "загрузка моделей gltf draco hdr загрузчик load model",
+ "threejs-asset-pipeline": "оптимизация модели gltf-transform сжатие ktx2 draco meshopt optimize",
+ "threejs-animation": "анимация 3d скелет morph clip mixer keyframe skeletal",
+ "threejs-interaction": "клик raycast курсор контролы драг выбор orbitcontrols picking",
+ "threejs-shaders": "шейдеры glsl tsl uniform fragment vertex shader",
+ "threejs-postprocessing": "постобработка bloom blur эффекты dof ao composer postprocessing",
+ "threejs-performance": "производительность fps оптимизация draw calls instancing lod performance",
+ "threejs-react-three-fiber": "r3f react three fiber drei react 3d",
+ "ponytail": "плагин ponytail помощник workflow",
+ "mattpocock-skills": "tdd отладка баги ревью кода pr prototype research domain debug review",
+ "grill-me": "допрос стресс-тест плана вопросы критика плана grill plan",
+ "grilling": "допрос стресс-тест идеи решения слабые места grill idea",
+ "security-audit": "безопасность аудит уязвимости pentest security vulnerability review",
+ "RTK": "токены экономия сжатие вывода cli rtk token saving",
+ "humanizer": "очеловечить текст убрать ии-стиль рерайт humanize rewrite ai-text",
+ "writing-guidelines": "ревью текста документации стиль тон docs voice writing review",
+ "claude-mem": "память между сессиями долговременная memory persistent sessions",
+ "context-mode": "контекст токены сжатие песочница ctx search context window sandbox",
+ "agent-browser": "браузер автоматизация cli агент скриншоты agent browser automation",
+ "ego-browser": "браузер формы сайты логин скрапинг browser forms scraping",
+ "awwwards-mcp": "референсы awwwards вдохновение сайты references inspiration",
+ "claude-in-chrome": "chrome расширение браузер клики скриншот консоль сеть gif extension",
+ "claude-artifacts": "артефакт публикация страница ссылка поделиться publish share page",
+ "claude-docs": "документы docs api документация anthropic",
+ "deploy-to-vercel": "деплой публикация сайта ссылка vercel deploy preview production",
+ "vercel-cli-with-tokens": "vercel cli токен деплой окружение env token",
+ "vercel-optimize": "оптимизация затраты метрики next.js cost performance",
+ "vercel-react-best-practices": "react next.js производительность паттерны best practices performance",
+ "vercel-composition-patterns": "react композиция компоненты props compound components refactor",
+ "vercel-react-view-transitions": "react переходы анимация view transition страниц",
+ "vercel-react-native-skills": "react native expo мобильное приложение списки reanimated mobile",
+ "impeccable-finish-reviewer": "ревью дизайна финальная проверка агент review",
+ "impeccable-documenter": "design.md документирование дизайн-системы агент",
+ "impeccable-asset-producer": "ассеты растровые картинки из макета агент assets",
+ "impeccable-motion-reviewer": "ревью анимации тайминг reduced motion агент",
+ "impeccable-manual-edit-applier": "ручные правки текста live режим агент copy edit",
+ "built-in-agents": "агенты explore plan general-purpose субагенты встроенные",
+ "claude-code-commands": "slash команды /compact /model /init /loop /schedule справка commands",
+ "anthropic-skills": "docx pptx xlsx pdf документы презентации таблицы office"
+ };
+// @@LIBUPDATE:KW-END
+for(const s of S) s.k = ((s.k||"")+" "+(KW[s.id]||"")+" "+CATS[s.c].kw+" "+s.t).trim();
+
+const $ = s=>document.querySelector(s);
+const byId = Object.fromEntries(S.map(s=>[s.id,s]));
+// ───────── LANGUAGE (RU / EN)
+const UI = {
+  ru:{title:"Библиотека скиллов",ph:"Поиск: название, команда или ключевое слово…",cats:"Категории",of:"из",none:"Ничего не найдено",repo:"Репозиторий",cmds:"Команды",best:"Для чего применять",pairs:"Сочетается с",kw:"Ключевые слова",warn:"Внимание",copy:"Копировать",copied:"  скопировано",close:"Закрыть",n:["команда","команды","команд"]},
+  en:{title:"Skills library",ph:"Search: name, command or keyword…",cats:"Categories",of:"of",none:"Nothing found",repo:"Repository",cmds:"Commands",best:"When to use",pairs:"Pairs well with",kw:"Keywords",warn:"Heads-up",copy:"Copy",copied:"  copied",close:"Close",n:["command","commands","commands"]}};
+let LANG = localStorage.getItem("lang") || ((navigator.language||"").toLowerCase().startsWith("ru") ? "ru" : "en");
+const T = k=>UI[LANG][k];
+const plural = n=>{ if(LANG==="en") return n+" "+UI.en.n[n===1?0:1]; const m=n%100,d=n%10; return n+" "+UI.ru.n[m>10&&m<15?2:d===1?0:d>1&&d<5?1:2]; };
+const cname = k=>LANG==="en"&&CATS[k].en?CATS[k].en:CATS[k].name;
+// localized view of a card; falls back to Russian where no English text exists
+function view(s){
+  const e = LANG==="en" && s.en; if(!e) return s;
+  return {...s, d:e.d||s.d, best:e.best||s.best, warn:s.warn?(e.warn||s.warn):s.warn, cmd:(e.cmd&&e.cmd.length===s.cmd.length)?e.cmd:s.cmd};
+}
+function applyLang(){
+  document.documentElement.lang=LANG; document.title=T("title")+" — AI-OperatingFolder";
+  $("#q").placeholder=T("ph"); $("#cats").setAttribute("aria-label",T("cats")); $("#x").setAttribute("aria-label",T("close"));
+  document.querySelectorAll("#lang button").forEach(b=>b.classList.toggle("on",b.dataset.l===LANG));
+  const t=document.querySelector(".top h1 .ttl"); if(t) t.textContent=T("title")+" ";
+}
+let cur = "all", openId = null;
+const esc = s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function renderCats(){
+  const cnt = c=>S.filter(s=>c==="all"||s.c===c).length;
+  $("#cats").innerHTML = `<h2>${T("cats")}</h2>`+
+    Object.entries(CATS).map(([k,v])=>
+      `<button class="${k===cur?"on":""}" data-c="${k}" style="--ic:${v.col}">${CICON(k)}${cname(k)}<span class="n">${cnt(k)}</span></button>`).join("");
+}
+const BOOK=`<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8ZM5 12.25a.25.25 0 0 1 .25-.25h3.5a.25.25 0 0 1 .25.25v3.25a.25.25 0 0 1-.4.2l-1.45-1.087a.249.249 0 0 0-.3 0L5.4 15.7a.25.25 0 0 1-.4-.2Z"/></svg>`;
+const TL={skill:"skill",plugin:"plugin",tool:"tool",agent:"agent"};
+function renderGrid(){
+  const q = $("#q").value.trim().toLowerCase();
+  const list = S.filter(s=>(cur==="all"||s.c===cur) &&
+    (!q || q.split(/\s+/).every(w=>(s.id+" "+s.d+" "+s.best+" "+s.k+" "+s.cmd.flat().join(" ")+" "+(s.en?s.en.d+" "+s.en.best+" "+s.en.cmd.flat().join(" "):"")).toLowerCase().includes(w))));
+  $("#count").innerHTML = `<b>${list.length}</b>&nbsp;${T("of")} ${S.length}`;
+  $("#grid").innerHTML = list.length ? list.map(s0=>{ const s=view(s0); return `
+    <article class="card ${s.t}" data-id="${esc(s.id)}" tabindex="0" role="button" aria-label="${esc(s.id)}">
+      <div class="row1" style="--ic:${CATS[s.c].col}">${CICON(s.c)}<h3>${esc(s.id)}</h3></div>
+      <p>${esc(s.d)}</p>
+      <div class="chips">${s.cmd.slice(0,3).map(c=>`<code>${esc(c[0])}</code>`).join("")}${s.cmd.length>3?`<code class="more">+${s.cmd.length-3}</code>`:""}</div>
+      ${s.warn?`<div class="warn">⚠ ${esc(s.warn)}</div>`:""}
+      <div class="meta"><span><i class="dot"></i>${TL[s.t]||s.t}</span><span class="cn">${esc(cname(s.c))}</span><span>${plural(s.cmd.length)}</span>${ghIcon(repo(s))}</div>
+    </article>`}).join("") : `<div class="empty">${T("none")}</div>`;
+}
+function open(id){
+  const s0 = byId[id]; if(!s0) return; openId=id; const s = view(s0);
+  const r = repo(s);
+  $("#mbody").innerHTML = `
+    <div class="crumb" style="--ic:${CATS[s.c].col}">${CICON(s.c)}${esc(cname(s.c))}</div>
+    <h2 id="mh">${esc(s.id)} <span class="tag">${TL[s.t]||s.t}</span></h2>
+    <p class="lead">${esc(s.d)}</p>
+    ${r?`<div class="sec"><h4>${T("repo")}</h4><a class="gh" href="https://github.com/${r}" target="_blank" rel="noopener">github.com/${r}</a></div>`:""}
+    <div class="sec"><h4>${T("cmds")}<span>${s.cmd.length}</span></h4><div class="cmdlist">${s.cmd.map(c=>`<div class="cmdrow"><button class="cmd" data-copy="${esc(c[0])}" title="${T("copy")}" data-ok="${T("copied")}">${esc(c[0])}</button><span>${esc(c[1])}</span></div>`).join("")}</div></div>
+    <div class="sec"><h4>${T("best")}</h4><div>${esc(s.best)}</div></div>
+    <div class="sec"><h4>${T("pairs")}</h4><div class="pairs">${s.pairs.map(p=>byId[p]?`<button data-id="${esc(p)}">${esc(p)}</button>`:`<em>${esc(p)}</em>`).join("")}</div></div>
+    <div class="sec"><h4>${T("kw")}</h4><div class="kws">${[...new Set(s.k.split(/\s+/))].filter(w=>w.length>2).slice(0,14).map(w=>`<button data-kw="${esc(w)}">${esc(w)}</button>`).join("")}</div></div>
+    ${s.warn?`<div class="sec"><h4>${T("warn")}</h4><div class="warn">⚠ ${esc(s.warn)}</div></div>`:""}`;
+  $("#ov").classList.add("on"); $("#sheet").scrollTop=0; $("#x").focus();
+}
+const close = ()=>$("#ov").classList.remove("on");
+
+$("#cats").onclick = e=>{const b=e.target.closest("button"); if(b){cur=b.dataset.c; renderCats(); renderGrid();}};
+$("#grid").onclick = e=>{if(e.target.closest("a")) return; const c=e.target.closest(".card"); if(c) open(c.dataset.id);};
+$("#grid").onkeydown = e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("card")){e.preventDefault(); open(e.target.dataset.id);}};
+$("#mbody").onclick = e=>{
+  const p=e.target.closest("button[data-id]"); if(p) return open(p.dataset.id);
+  const w=e.target.closest("button[data-kw]"); if(w){ $("#q").value=w.dataset.kw; cur="all"; close(); renderCats(); renderGrid(); return; }
+  const c=e.target.closest(".cmd"); if(c) navigator.clipboard?.writeText(c.dataset.copy).then(()=>{c.classList.add("ok"); setTimeout(()=>c.classList.remove("ok"),900);});
+};
+$("#ov").onclick = e=>{if(e.target.id==="ov") close();};
+$("#x").onclick = close;
+$("#q").oninput = renderGrid;
+document.onkeydown = e=>{
+  if(e.key==="Escape") close();
+  if(e.key==="/" && document.activeElement!==$("#q")){e.preventDefault(); $("#q").focus();}
+};
+$("#lang").onclick = e=>{const b=e.target.closest("button"); if(!b) return; LANG=b.dataset.l; localStorage.setItem("lang",LANG); applyLang(); renderCats(); renderGrid(); if($("#ov").classList.contains("on")) open(openId);};
+applyLang(); renderCats(); renderGrid();
+</script>
+</body>
+</html>
