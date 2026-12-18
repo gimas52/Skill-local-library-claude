@@ -1,8 +1,8 @@
 // libupdate.mjs — library scanner.
-// Modes: scan (default) | check | discover [--deep] | remember <path>... | setup [--page <file>] [--root <dir>] [--config-dir <dir>]
+// Modes: scan (default) | check | prune <id>...|--missing | discover [--deep] | remember <path>... | setup [--page <file>] [--root <dir>] [--config-dir <dir>]
 // Reads only names, descriptions and paths. Never prints secrets. Writes only its own config and the
 // "known locations" block of this skill's SKILL.md.
-import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import vm from "node:vm";
+import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import vm from "node:vm"; import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -202,5 +202,57 @@ for (const n of mcp) add("tool", n, "MCP server", ".claude.json");
 for (const d of ls(path.join(ROOT, "tools"))) if (d.isDirectory() && !["cache", "plugins", "node_modules"].includes(d.name) && !d.name.startsWith(".") && !/(^|-)(venv|data|models|downloads|tmp|temp|logs?)$/i.test(d.name))
   add("tool", d.name, "", path.join(ROOT, "tools", d.name));
 
-const staleSkills = S.filter(s => s.t === "skill" && skillDirs.size && !skillDirs.has(s.id.toLowerCase())).map(s => s.id);
-console.log(JSON.stringify({ page: fwd(PAGE), library_entries: S.length, categories: CATS, skill_folders: skillDirList().map(fwd), discovered, new_items: found, possibly_removed_skills: staleSkills }, null, 1));
+// ───────── what is in the library but no longer on the PC
+// Only skills and plugins are judged automatically; tools and agents cannot be proven missing, so they are just listed.
+const pluginIds = new Set([...names].map(n => n.split("@")[0].toLowerCase()));
+for (const p of pluginDirList()) pluginIds.add((rd(path.join(p, ".claude-plugin/plugin.json"))?.name || path.basename(p)).toLowerCase());
+const agentFiles = new Set(ls(path.join(CFG, "agents")).filter(d => d.isFile() && d.name.endsWith(".md")).map(d => d.name.replace(/\.md$/, "").toLowerCase()));
+const missing = [], unverified = [];
+for (const s of S) {
+  const id = s.id.toLowerCase();
+  if (s.t === "skill" && skillDirs.size && !skillDirs.has(id)) missing.push({ id: s.id, type: s.t, why: "no folder with SKILL.md in any known skills folder" });
+  else if (s.t === "plugin" && pluginIds.size && !pluginIds.has(id)) missing.push({ id: s.id, type: s.t, why: "not in installed_plugins.json, enabledPlugins or known plugin folders" });
+  else if (s.t === "agent" && !agentFiles.has(id)) unverified.push(s.id);
+  else if (s.t === "tool" && !mcp.has(s.id) && !isDir(path.join(ROOT, "tools", s.id))) unverified.push(s.id);
+}
+
+// ───────── prune <id>... | prune --missing : delete cards from the page
+if (mode === "prune") {
+  const ids = args.includes("--missing") ? missing.map(m => m.id) : args.filter(a => !a.startsWith("--"));
+  const bad = ids.filter(i => !S.some(s => s.id === i));
+  if (bad.length || !ids.length) { console.error(JSON.stringify({ error: ids.length ? "no such card" : "nothing to prune", ids: bad })); process.exit(2); }
+  const str = (s, i) => { const q = s[i]; for (i++; i < s.length; i++) { if (s[i] === "\\") i++; else if (s[i] === q) return i + 1; } return i; };
+  const val = (s, i) => {                       // end of the JS value starting at i (string, [..], {..}, or a bare token)
+    if (/["'`]/.test(s[i])) return str(s, i);
+    if (/[\[{(]/.test(s[i])) { let d = 0; for (; i < s.length; i++) { const c = s[i]; if (/["'`]/.test(c)) { i = str(s, i) - 1; continue; } if (/[\[{(]/.test(c)) d++; else if (/[\]})]/.test(c) && --d === 0) return i + 1; } }
+    while (i < s.length && !/[,\n}\]]/.test(s[i])) i++; return i;
+  };
+  const tail = (s, i) => { const m = /^[ \t]*,?[ \t]*\r?\n?/.exec(s.slice(i)); return i + m[0].length; };
+  const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  let h = html;
+  fs.copyFileSync(PAGE, PAGE + ".bak");
+  for (const id of ids) {
+    // 1) the card itself in S
+    const a0 = h.indexOf("const S"), a1 = h.indexOf("@@LIBUPDATE:S-END");
+    const m = new RegExp("^[ \\t]*\\{\\s*id:\\s*[\"']" + esc(id) + "[\"']", "m").exec(h.slice(a0, a1));
+    if (m) { const st = a0 + m.index; h = h.slice(0, st) + h.slice(tail(h, val(h, st + m[0].search(/\{/)))); }
+    // 2) keyed entries in maps (EXTRA, GH, EN, EXTRA_EN, WARN_EN, KW)
+    const key = new RegExp("(^|[\\s,{])([\"']?)" + esc(id) + "\\2\\s*:\\s*", "gm");
+    for (let k; (k = key.exec(h));) {
+      const st = k.index + k[1].length, vs = k.index + k[0].length;
+      if (h.slice(st).startsWith("id:")) continue;
+      h = h.slice(0, st) + h.slice(tail(h, val(h, vs))); key.lastIndex = Math.max(0, st - 1);
+    }
+    // 3) mentions in other cards' pairs
+    h = h.replace(/pairs:\s*\[([^\]]*)\]/g, (all, inner) => "pairs:[" + inner.split(",").map(x => x.trim()).filter(x => x && x.replace(/["']/g, "") !== id).join(",") + "]");
+    // 4) one-line overrides such as  const x = S.find(s=>s.id==="ID"); ...
+    h = h.split("\n").filter(l => !new RegExp("s\\.id\\s*===?\\s*[\"']" + esc(id) + "[\"']").test(l)).join("\n");
+  }
+  fs.writeFileSync(PAGE, h);
+  const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), "check"], { encoding: "utf8" });
+  if (r.status !== 0) { fs.copyFileSync(PAGE + ".bak", PAGE); console.error("check failed after prune - page restored from backup\n" + r.stdout); process.exit(1); }
+  console.log(JSON.stringify({ removed: ids, check: JSON.parse(r.stdout), backup: fwd(PAGE + ".bak") }, null, 1));
+  process.exit(0);
+}
+
+console.log(JSON.stringify({ page: fwd(PAGE), library_entries: S.length, categories: CATS, skill_folders: skillDirList().map(fwd), discovered, new_items: found, missing_from_pc: missing, cannot_verify: unverified }, null, 1));

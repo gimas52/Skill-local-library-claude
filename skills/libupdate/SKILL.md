@@ -7,21 +7,24 @@ description: Update the skills library page (skills.html) - find new skills, plu
 
 `skills.html` is a catalog of skills, plugins, tools and agents with a RU/EN switch. The job: find what is not in the catalog yet and add cards for it, in both languages.
 
-Rules: only `skills.html`, this skill's `libupdate.config.json` and the "Known locations" block below are ever changed. Do not download anything to drive C: unless the user says so. Never rewrite or delete existing cards without asking.
+Rules: only `skills.html` (plus its `.bak` backup), this skill's `libupdate.config.json` and the "Known locations" block below are ever changed. Do not download anything to drive C: unless the user says so. Never rewrite existing cards, and delete a card only after the user confirms (see step 5).
+
+To hand-edit the library (change a card, add a category, rename, translate) read `LIBRARY-GUIDE.md` next to this file first; it describes the whole page structure.
 
 Scanner: `node <this skill>/scripts/libupdate.mjs <mode>` (the path to the script is relative to this SKILL.md).
 
 ## Steps
 
 1. **Scan** (read-only; no secrets are printed): `node scripts/libupdate.mjs`
-   JSON: `new_items` (type, id, desc, where, category_guess, gh_hint), `possibly_removed_skills`, `categories`, `skill_folders` (every folder that was searched), `discovered` (set only if the default folders were empty and a search ran).
+   JSON: `new_items` (type, id, desc, where, category_guess, gh_hint), `missing_from_pc`, `cannot_verify`, `categories`, `skill_folders` (every folder that was searched), `discovered` (set only if the default folders were empty and a search ran).
    If it says the page is not found: `node scripts/libupdate.mjs setup --page <path to skills.html>` once, then scan again.
 2. **Nothing found in the default folders?** The scanner searches the PC by itself (home, the project folders Claude knows, the config parent) and remembers the result. For a wider search or when the user says their skills live somewhere else, see "Finding skills elsewhere" below.
-3. If `new_items` is empty: say "Library is current, N cards" and stop (mention `possibly_removed_skills` separately).
+3. If `new_items` and `missing_from_pc` are both empty: say "Library is current, N cards" and stop.
 4. **For every new item** read its `SKILL.md` (or `README`; for a plugin `.claude-plugin/plugin.json` and the `skills/`, `commands/` folders) and write the card. Never invent: description and commands come from what you read.
-5. **Insert** each record strictly above the line `// @@LIBUPDATE:S-END` in the `S` array (Edit tool, one record per item).
-6. **Verify**: `node scripts/libupdate.mjs check`. Fix every error and rerun, then scan again: `new_items` must be empty.
-7. **Report** to the user: what was added (id, type, category), what was skipped and why, what may have been removed from disk, and any new locations remembered.
+5. **Remove dead cards.** `missing_from_pc` lists cards whose skill or plugin is no longer found (`id`, `type`, `why`). Show the list to the user and ask which to delete; a plugin may be built into Claude or enabled elsewhere, so it is a candidate, not a verdict. After a yes: `node scripts/libupdate.mjs prune <id> [<id>...]` (or `prune --missing` for the whole list). It deletes the card with its English text, keywords, command extras, GitHub link, warning and mentions in other cards' `pairs`, runs `check`, and restores the page from `skills.html.bak` if anything fails. `cannot_verify` (tools and agents) is only informational: those cannot be proven missing, so delete one only if the user asks.
+6. **Insert** each record strictly above the line `// @@LIBUPDATE:S-END` in the `S` array (Edit tool, one record per item).
+7. **Verify**: `node scripts/libupdate.mjs check`. Fix every error and rerun, then scan again: `new_items` must be empty.
+8. **Report** to the user: what was added (id, type, category), what was deleted, what was skipped and why, and any new locations remembered.
 
 ## Card format (every card is bilingual)
 
